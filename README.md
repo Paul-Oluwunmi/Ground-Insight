@@ -172,23 +172,23 @@ Both GEV and GPD models can be fitted by maximum likelihood **or** through a com
 
 See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and `extreme_value_analysis*/plotting/ppc_plots.py` (posterior predictive checks).
 
-<img src="docs/images/eva_legend_small.png" width="140" align="right" alt="Shared legend for seasons and return-period classes" />
+<img src="docs/images/eva_legend_small.png" width="180" align="right" alt="Shared legend for seasons and return-period classes" />
 
 ![Seasonal analysis and probability density of groundwater levels.](docs/images/seasonal_probability_density.png)
 
-*Seasonal analysis of block maxima with fitted GEV probability density.*
+<p align="center"><em>Seasonal analysis of block maxima with fitted GEV probability density.</em></p>
 
 ![Return level plot and exceedance probability for groundwater levels.](docs/images/return_level_exceedance.png)
 
-*Return levels and exceedance probability for groundwater levels (m).*
+<p align="center"><em>Return levels and exceedance probability for groundwater levels (m).</em></p>
 
 ![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
 
-*Q–Q and P–P goodness-of-fit checks. The small legend (top right) applies to these six panels; the PPC figure below is separate.*
+<p align="center"><em>Q–Q and P–P goodness-of-fit checks. The legend (top right) applies to these six panels; the PPC figure below is separate.</em></p>
 
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
-*Posterior predictive check (stationary Bayesian GPD). The observed exceedance ECDF falls within the 90% posterior-predictive interval, indicating the fitted model reproduces the data. Regenerate with `python docs/generate_ppc_example.py`.*
+<p align="center"><em>Posterior predictive check (stationary Bayesian GPD). The observed exceedance ECDF falls within the 90% posterior-predictive interval, indicating the fitted model reproduces the data. Regenerate with <code>python docs/generate_ppc_example.py</code>.</em></p>
 
 ### Wavelet analysis (`src/plotting/wavelet_analysis/`)
 
