@@ -30,7 +30,7 @@ import io
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
-import dash_table
+from dash import dash_table
 from typing import Optional, Dict, Any
 import threading
 import time

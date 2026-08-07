@@ -8,7 +8,7 @@ Helper functions for wavelet analysis dashboard.
 import pywt
 import pandas as pd
 import datetime
-import dash_table
+from dash import dash_table
 import numpy as np
 from functools import lru_cache
 

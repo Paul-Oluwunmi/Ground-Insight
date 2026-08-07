@@ -2,8 +2,7 @@
 Dashboard layout for Extreme Value Analysis
 """
 
-from dash import Dash, html, dcc
-import dash_table
+from dash import Dash, html, dcc, dash_table
 from typing import List
 import pandas as pd
 import logging

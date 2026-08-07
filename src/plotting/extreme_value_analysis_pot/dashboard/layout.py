@@ -5,8 +5,7 @@ POT Dashboard Layout
 Dash layout for the POT analysis dashboard.
 """
 
-from dash import dcc, html
-import dash_table
+from dash import dcc, html, dash_table
 
 from ..constants import COLORS
 
