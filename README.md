@@ -174,6 +174,8 @@ See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and 
 
 <img src="docs/images/eva_legend_small.png" width="180" align="right" alt="Shared legend for seasons and return-period classes" />
 
+<p align="center"><em>Legend (right) for the six panels below — seasons, return-period classes, and fitted curves.</em></p>
+
 ![Seasonal analysis and probability density of groundwater levels.](docs/images/seasonal_probability_density.png)
 
 <p align="center"><em>Seasonal analysis of block maxima with fitted GEV probability density.</em></p>
@@ -184,7 +186,7 @@ See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and 
 
 ![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
 
-<p align="center"><em>Q–Q and P–P goodness-of-fit checks. The legend (top right) applies to these six panels; the PPC figure below is separate.</em></p>
+<p align="center"><em>Q–Q and P–P goodness-of-fit checks.</em></p>
 
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
