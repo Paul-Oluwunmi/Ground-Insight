@@ -174,7 +174,7 @@ See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and 
 
 ![Seasonal analysis, return levels, exceedance, and Q-Q/P-P diagnostics with shared legend.](docs/images/eva_diagnostics_with_legend.png)
 
-*Extreme value diagnostics (shared legend on the right). Top: seasonal block maxima and fitted GEV probability density. Middle: return levels and exceedance probability. Bottom: Q–Q and P–P goodness-of-fit checks. The legend applies to all six panels (seasons, return-period rarity classes, and fitted curves).*
+*Extreme value diagnostics. Top to bottom: seasonal block maxima and GEV probability density; return levels and exceedance probability; Q–Q and P–P goodness-of-fit. The compact shared legend below applies to all six panels (not the PPC figure).*
 
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
