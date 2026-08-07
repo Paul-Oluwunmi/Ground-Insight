@@ -172,9 +172,19 @@ Both GEV and GPD models can be fitted by maximum likelihood **or** through a com
 
 See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and `extreme_value_analysis*/plotting/ppc_plots.py` (posterior predictive checks).
 
-![Seasonal analysis, return levels, exceedance, and Q-Q/P-P diagnostics with shared legend.](docs/images/eva_diagnostics_with_legend.png)
+<img src="docs/images/eva_legend_small.png" width="140" align="right" alt="Shared legend for seasons and return-period classes" />
 
-*Extreme value diagnostics. Top to bottom: seasonal block maxima and GEV probability density; return levels and exceedance probability; Q–Q and P–P goodness-of-fit. The compact shared legend below applies to all six panels (not the PPC figure).*
+![Seasonal analysis and probability density of groundwater levels.](docs/images/seasonal_probability_density.png)
+
+*Seasonal analysis of block maxima with fitted GEV probability density.*
+
+![Return level plot and exceedance probability for groundwater levels.](docs/images/return_level_exceedance.png)
+
+*Return levels and exceedance probability for groundwater levels (m).*
+
+![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
+
+*Q–Q and P–P goodness-of-fit checks. The small legend (top right) applies to these six panels; the PPC figure below is separate.*
 
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
