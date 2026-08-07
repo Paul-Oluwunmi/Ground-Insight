@@ -176,6 +176,10 @@ See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and 
 
 *Return levels and exceedance probability for groundwater levels (m). Left: fitted return-level curve with confidence band and colour-coded return-period zones. Right: exceedance probability of the same fitted model.*
 
+![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
+
+*Diagnostic checks for the fitted model. Left: Q–Q plot of sample vs theoretical quantiles. Right: P–P plot of empirical vs theoretical probabilities. Points tracking the 1:1 line indicate a good distributional fit.*
+
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
 *Posterior predictive check (stationary Bayesian GPD). The observed exceedance ECDF falls within the 90% posterior-predictive interval, indicating the fitted model reproduces the data. Regenerate with `python docs/generate_ppc_example.py`.*
