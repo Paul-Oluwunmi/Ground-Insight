@@ -2,6 +2,14 @@
 
 A Python toolkit for groundwater level analysis, rainfall relationships, and interactive visualisation.
 
+![Return level plot and exceedance probability for groundwater levels.](docs/images/return_level_exceedance.png)
+
+*Return levels and exceedance probability for groundwater levels (m). Left: fitted return-level curve with confidence band and colour-coded return-period zones. Right: exceedance probability of the same fitted model.*
+
+![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
+
+*Diagnostic checks for the fitted model. Left: Q–Q plot of sample vs theoretical quantiles. Right: P–P plot of empirical vs theoretical probabilities. Points tracking the 1:1 line indicate a good distributional fit.*
+
 ## Overview
 
 Ground Insight provides a modular framework for:
@@ -171,14 +179,6 @@ Both GEV and GPD models can be fitted by maximum likelihood **or** through a com
 5. **Inference outputs** — posterior medians, corner plots of the joint posterior, and return levels with 95% credible intervals (time-varying for non-stationary models).
 
 See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and `extreme_value_analysis*/plotting/ppc_plots.py` (posterior predictive checks).
-
-![Return level plot and exceedance probability for groundwater levels.](docs/images/return_level_exceedance.png)
-
-*Return levels and exceedance probability for groundwater levels (m). Left: fitted return-level curve with confidence band and colour-coded return-period zones. Right: exceedance probability of the same fitted model.*
-
-![Q-Q and P-P diagnostic plots for the fitted extreme value model.](docs/images/qq_pp_diagnostics.png)
-
-*Diagnostic checks for the fitted model. Left: Q–Q plot of sample vs theoretical quantiles. Right: P–P plot of empirical vs theoretical probabilities. Points tracking the 1:1 line indicate a good distributional fit.*
 
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
