@@ -172,6 +172,10 @@ Both GEV and GPD models can be fitted by maximum likelihood **or** through a com
 
 See `extreme_value_analysis*/bayesian_analysis.py` (sampling + diagnostics) and `extreme_value_analysis*/plotting/ppc_plots.py` (posterior predictive checks).
 
+![Return level plot and exceedance probability for groundwater levels.](docs/images/return_level_exceedance.png)
+
+*Return levels and exceedance probability for groundwater levels (m). Left: fitted return-level curve with confidence band and colour-coded return-period zones. Right: exceedance probability of the same fitted model.*
+
 ![Posterior predictive check for a Bayesian GPD model: the observed exceedance ECDF sits within the 90% posterior-predictive interval.](docs/ppc_example.png)
 
 *Posterior predictive check (stationary Bayesian GPD). The observed exceedance ECDF falls within the 90% posterior-predictive interval, indicating the fitted model reproduces the data. Regenerate with `python docs/generate_ppc_example.py`.*
