@@ -155,6 +155,14 @@ from src.plotting.statistical_tests import run_statistical_analysis
 run_statistical_analysis(data, well_columns)
 ```
 
+### Monthly statistics (`src/plotting/statistics/`)
+
+Seasonal boxplot summaries of groundwater levels by month and year, with customisable percentiles. Use this view to separate a real change from ordinary wet/dry season behaviour before trend or hypothesis tests.
+
+![Monthly groundwater-level distribution by calendar month for monitoring well I44_0005.](docs/images/monthly_statistics_boxplot.png)
+
+<p align="center"><em>Monthly statistics for well I44_0005. Boxplots by calendar month, with years overlaid (here 2019 and 2021), show a repeatable seasonal pattern and year-to-year shifts in median and spread. Outliers flag short dry/wet excursions that matter when interpreting extremes and trends.</em></p>
+
 ### Extreme value analysis
 
 ```python
