@@ -164,6 +164,8 @@ from src.plotting.statistical_tests import run_statistical_analysis
 run_statistical_analysis(data, well_columns)
 ```
 
+**Interactive controls:** Use the slider to set how many series to compare (1–12). For each series, choose a well, year, and month from the dropdowns, then click Generate Statistical Comparison. The plot updates with boxplots and pairwise annotations (mean difference, t, Cohen’s d, significance).
+
 ![Statistical comparison of groundwater levels across three wells in March 2019.](docs/images/hypothesis_test_comparison.png)
 
 <p align="center"><em>Pairwise comparison of groundwater levels at I44_0005, I44_0006, and I44_0007 in March 2019. Annotations report mean difference, Welch-style t, Cohen’s d, and significance. All three contrasts are highly significant; effect sizes separate a huge offset (I44_0005 vs I44_0006) from a smaller but still clear shift (I44_0005 vs I44_0007), the engineering question is magnitude, not only p-values.</em></p>
@@ -171,6 +173,8 @@ run_statistical_analysis(data, well_columns)
 ### Monthly statistics (`src/plotting/statistics/`)
 
 Seasonal boxplot summaries of groundwater levels by month and year, with customisable percentiles. Use this view to separate a real change from ordinary wet/dry season behaviour before trend or hypothesis tests.
+
+**Interactive controls:** On the figure, use the well selector to focus on one site, then toggle years in the legend (including **All Years**) to compare seasonal distributions.
 
 ![Monthly groundwater-level distribution by calendar month for monitoring well I44_0005.](docs/images/monthly_statistics_boxplot.png)
 
@@ -182,6 +186,8 @@ Seasonal boxplot summaries of groundwater levels by month and year, with customi
 from src.plotting.extreme_value_analysis import run_eva_analysis       # Block Maxima (GEV)
 from src.plotting.extreme_value_analysis_pot import run_pot_dashboard  # Peaks Over Threshold (GPD)
 ```
+
+**Interactive controls:** Choose Rainfall or Groundwater, pick a well, set the block and resample periods, then select analysis type, Stationary, Bayesian (Stationary), or Bayesian (Non-Stationary). The time-series and EVA diagnostic plots update from those choices; Bayesian runs also surface corner and posterior-predictive panels when sampling finishes.
 
 Both GEV and GPD models can be fitted by maximum likelihood **or** through a complete Bayesian MCMC workflow, so uncertainty is propagated end-to-end rather than reported as a single point estimate:
 
@@ -230,6 +236,8 @@ run_wavelet_analysis(
     confounder_lags=7,
 )
 ```
+
+**Interactive controls:** Choose data type and well, resample frequency, and date range. Select transform type (CWT / DWT / SWT) and mother wavelet, set period limits and display options, then use overlays (and, where enabled, coherence / cross-wavelet / partial-coherence series) to explore time–frequency structure. Confounder handling is available for partial coherence workflows.
 
 #### Example: tidal signal in a coastal monitoring well
 
