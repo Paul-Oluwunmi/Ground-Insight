@@ -134,15 +134,24 @@ Groundwater CSVs should include a `DateTime` column. Rainfall files use `DateTim
 
 ## Analysis modules
 
-### Mann-Kendall (`src/plotting/mann_kendall/`)
+### Mann-Kendall (`src/plotting/mann_kendall/` · batch via `Batch_Mann_Kendall`)
 
-Batch trend analysis, seasonal MK, hydrological year statistics, and exports. User settings are in `src/plotting/mann_kendall/config.txt`:
+Batch trend analysis, seasonal Mann–Kendall, hydrological year statistics, and exports. User settings are in `src/plotting/mann_kendall/config.txt`:
 
 ```
 USE_ROLLING_MEAN = True
 ROLLING_WINDOW_SIZE = 7
 ALPHA_LEVEL = 0.05
 RESAMPLE_FREQUENCY = D
+```
+
+```python
+from src.plotting.Batch_Mann_Kendall import (
+    run_yearly_water_level_statistics,
+    run_hydrological_year_analysis_both_types,
+    run_comprehensive_original_mk_batch_analysis_separate_files,
+    run_comprehensive_seasonal_mk_batch_analysis_separate_files,
+)
 ```
 
 ### Statistical hypothesis testing (`src/plotting/statistical_tests/`)
@@ -239,17 +248,6 @@ A worked example on hourly groundwater levels from a coastal monitoring well (Ma
 *Global (time-averaged) wavelet spectrum. A single peak at 12.33 h rises above both the 95% and 99% red-noise confidence levels, confirming a statistically significant semi-diurnal periodicity.*
 
 Together the three views show that the well responds to **semi-diurnal ocean tidal loading** (~12.4 h, M2/S2), with the response amplitude **modulated on the ~14.8-day spring–neap cycle** — strongest at spring tides, weakest at neaps.
-
-### Batch Mann-Kendall
-
-```python
-from src.plotting.Batch_Mann_Kendall import (
-    run_yearly_water_level_statistics,
-    run_hydrological_year_analysis_both_types,
-    run_comprehensive_original_mk_batch_analysis_separate_files,
-    run_comprehensive_seasonal_mk_batch_analysis_separate_files,
-)
-```
 
 ## Visualisation menu
 
