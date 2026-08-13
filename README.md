@@ -155,6 +155,10 @@ from src.plotting.statistical_tests import run_statistical_analysis
 run_statistical_analysis(data, well_columns)
 ```
 
+![Statistical comparison of groundwater levels across three wells in March 2019.](docs/images/hypothesis_test_comparison.png)
+
+<p align="center"><em>Pairwise comparison of groundwater levels at I44_0005, I44_0006, and I44_0007 in March 2019. Annotations report mean difference, Welch-style t, Cohen’s d, and significance. All three contrasts are highly significant; effect sizes separate a huge offset (I44_0005 vs I44_0006) from a smaller but still clear shift (I44_0005 vs I44_0007), the engineering question is magnitude, not only p-values.</em></p>
+
 ### Monthly statistics (`src/plotting/statistics/`)
 
 Seasonal boxplot summaries of groundwater levels by month and year, with customisable percentiles. Use this view to separate a real change from ordinary wet/dry season behaviour before trend or hypothesis tests.
