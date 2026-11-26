@@ -34,14 +34,16 @@ def install_requirements():
     print("Checking and installing required packages...")
     print("="*60)
     
-    # List of required packages with versions
+    # Keep in sync with requirements.txt (fallback if that file is missing)
     required_packages = [
         "pandas>=1.5.0",
-        "numpy>=1.21.0", 
+        "numpy>=1.21.0",
         "polars>=0.20.0",
+        "pyarrow>=14.0.0",
         "matplotlib>=3.5.0",
         "plotly>=5.0.0",
         "dash>=2.0.0",
+        "seaborn>=0.12.0",
         "scipy>=1.9.0",
         "scikit-learn>=1.1.0",
         "statsmodels>=0.13.0",
@@ -52,7 +54,9 @@ def install_requirements():
         "corner>=2.2.0",
         "openpyxl>=3.0.0",
         "ipython>=8.0.0",
-        "jupyter>=1.0.0"
+        "jupyter>=1.0.0",
+        "ipywidgets>=8.0.0",
+        "typing-extensions>=4.0.0",
     ]
     
     # Check if requirements.txt exists and install from it

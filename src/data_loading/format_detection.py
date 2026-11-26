@@ -4,7 +4,62 @@ Data format detection functions.
 
 import logging
 import polars as pl
-import pandas as pd
+
+
+def _first_column_looks_like_datetime(data):
+    """
+    Return True if the first column's values look like datetimes.
+
+    Uses Polars only (no to_pandas / PyArrow) so detection works even when
+    PyArrow DLLs fail to load in some IDE Jupyter kernels.
+    """
+    if len(data.columns) < 2:
+        return False
+
+    first_col = data.columns[0]
+    dtype = data[first_col].dtype
+
+    # Already a date/datetime type
+    if dtype in (pl.Date, pl.Datetime) or str(dtype).startswith("Datetime"):
+        return True
+
+    sample = data.get_column(first_col).drop_nulls().head(5)
+    if len(sample) == 0:
+        return False
+
+    # Ensure we parse as strings
+    if sample.dtype != pl.String and sample.dtype != pl.Utf8:
+        try:
+            sample = sample.cast(pl.String)
+        except Exception:
+            return False
+
+    try:
+        # Prefer inference; also try common explicit formats used in this project
+        candidates = [sample.str.to_datetime(strict=False)]
+        for fmt in (
+            "%d/%m/%Y %H:%M",
+            "%d/%m/%Y %H:%M:%S",
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d %H:%M",
+            "%d/%m/%Y",
+            "%Y-%m-%d",
+            "%m/%d/%Y %H:%M",
+            "%m/%d/%Y",
+        ):
+            try:
+                candidates.append(sample.str.to_datetime(format=fmt, strict=False))
+            except Exception:
+                continue
+
+        for parsed in candidates:
+            valid_ratio = parsed.is_not_null().sum() / max(len(parsed), 1)
+            if valid_ratio >= 0.8:
+                return True
+    except Exception as e:
+        logging.debug(f"Error checking first column for datetime: {e}")
+
+    return False
 
 
 def detect_data_format(data):
@@ -43,29 +98,9 @@ def detect_data_format(data):
     elif len(data.columns) >= 2 and any(col.lower() in ['datetime', 'date', 'time', 'timestamp'] for col in data.columns):
         return 'wide'
     
+    # Wide format where the first header is a well name but values are datetimes
+    elif _first_column_looks_like_datetime(data):
+        return 'wide'
+    
     else:
-        # Check if first column contains datetime values (even if header doesn't suggest it)
-        # This handles cases where CSV files have datetime data in first column but header is a well name
-        if len(data.columns) >= 2:
-            try:
-                first_col = data.columns[0]
-                # Sample first few non-null values to check if they're datetime-like
-                sample_data = data.select([pl.col(first_col)]).head(10)
-                sample_values = sample_data[first_col].drop_nulls().head(5)
-                
-                if len(sample_values) > 0:
-                    # Try to parse as datetime
-                    try:
-                        # Convert to pandas for easier datetime parsing
-                        sample_pd = sample_data.to_pandas()
-                        parsed = pd.to_datetime(sample_pd[first_col].dropna().head(5), errors='coerce')
-                        # If at least 80% of samples parse as datetime, assume it's a datetime column
-                        if parsed.notna().sum() / max(len(parsed), 1) >= 0.8:
-                            return 'wide'
-                    except:
-                        pass
-            except Exception as e:
-                logging.debug(f"Error checking first column for datetime: {e}")
-        
         return 'unknown'
-
