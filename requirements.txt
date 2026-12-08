@@ -17,6 +17,7 @@ scikit-learn>=1.1.0
 # Statistical Analysis
 statsmodels>=0.13.0
 pymannkendall>=1.4.0
+tsfresh>=0.21.0
 
 # Wavelet Analysis
 PyWavelets>=1.4.0

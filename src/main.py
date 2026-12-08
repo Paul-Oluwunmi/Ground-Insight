@@ -96,9 +96,9 @@ def main_unified(use_folder_mode, csv_folder_path, rainfall_filename, mapping_fi
                 print("QUALITY-CATEGORISED DATA AVAILABLE")
                 print("="*60)
                 print("We have three quality-categorised datasets:")
-                print("â€¢ Best Quality (A): Most reliable trends, highest confidence")
-                print("â€¢ Second Best (N): Good trends, moderate confidence")
-                print("â€¢ Unsure (F): Trends with lower confidence, may need verification")
+                print("• Best Quality (A): Most reliable trends, highest confidence")
+                print("• Second Best (N): Good trends, moderate confidence")
+                print("• Unsure (F): Trends with lower confidence, may need verification")
                 print("\nWould you like to use quality-categorised data for analysis?")
                 
                 while True:
@@ -178,12 +178,10 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
     """Run selected visualisation"""
     try:
         if choice == '1':
-            print("\nCreating static interactive plot...")
-            from src.plotting.static_plots import plot_interactive_hydrograph
-            fig = plot_interactive_hydrograph(data, well_columns)
-            if fig is not None:
-                fig.show()
-       
+            print("\nLaunching interactive hydrograph (plot + statistics table)...")
+            from src.plotting.static_plots import run_static_plots
+            run_static_plots(data, well_columns)
+
         elif choice == '2':
             print("\nCreating Julian plot...")
             from src.plotting.julian_plot import run_julian_plot

@@ -5,371 +5,428 @@ Static Plots Plotting Functions
 Functions for creating interactive static plots.
 """
 
-import pandas as pd
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-import time
+from __future__ import annotations
+
+import traceback
 from typing import List, Optional
 
-from .constants import PLOT_HEIGHT, PLOT_WIDTH, INTERVAL_COLORS
-from .cache import get_cached_well_data, cache_well_data
-from .data_processing import preprocess_data_for_speed, calculate_all_intervals_for_well
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+from src.utils.dashboard_styles import COLORS, FONT_FAMILY, PLOTLY_FONT
+from src.utils.seasons import season_hover_html
+
+from .cache import cache_well_data, get_cached_well_data
+from .constants import (
+    INTERVAL_COLORS,
+    INTERVAL_DISPLAY_NAMES,
+    PLOT_HEIGHT,
+    PLOT_WIDTH,
+)
+from .data_processing import (
+    calculate_all_intervals_for_series,
+    preprocess_data_for_speed,
+    series_plot_specs,
+)
 
 
-def get_nz_season_with_color(date):
-    """Get the NZ season with color for a given date."""
-    month = date.month
-    if month in [12, 1, 2]:
-        return "Summer", "#FF6B35"  # Warm orange-red
-    elif month in [3, 4, 5]:
-        return "Autumn", "#8B4513"  # Saddle brown
-    elif month in [6, 7, 8]:
-        return "Winter", "#4682B4"  # Steel blue
-    else:  # 9, 10, 11
-        return "Spring", "#32CD32"  # Lime green
-
-
-def create_trace(x, y, name, color, group, visible=True, show_legend=True, mode='markers'):
-    """Create a plotly trace with styling optimized for performance."""
-    # Get seasons with colors for all dates
-    seasons_with_colors = [get_nz_season_with_color(pd.Timestamp(d)) for d in x]
-    season_texts = [f'<span style="color:{color}">{season}</span>' for season, color in seasons_with_colors]
-    
-    return go.Scatter(
-        x=x,  
-        y=y, 
+def create_trace(
+    x,
+    y,
+    name,
+    color,
+    *,
+    value_label: str = "Level",
+    value_unit: str = "m",
+    visible: bool = True,
+    show_legend: bool = True,
+    mode: str = "markers",
+):
+    """Create a Plotly trace; uses WebGL for large point counts."""
+    customdata = season_hover_html(x)
+    scatter_cls = go.Scattergl if len(x) > 1500 else go.Scatter
+    return scatter_cls(
+        x=x,
+        y=y,
         name=name,
         visible=visible,
         showlegend=show_legend,
         mode=mode,
-        line=dict(
-            color=color, 
-            width=1.5,  # Slightly thicker
-            shape='linear'
-        ),
+        line=dict(color=color, width=1.5, shape="linear"),
         marker=dict(
-            size=5,  # Balanced size 
+            size=5,
             color=color,
-            symbol='circle',
-            line=dict(width=1, color='white'),  # White border for contrast
-            opacity=0.8  # Subtle transparency
+            symbol="circle",
+            line=dict(width=1, color="white"),
+            opacity=0.8,
         ),
         hovertemplate=(
-            f"<b>{name}</b><br>" +
-            "<b>Date: %{x}</b><br>" +
-            "<b>Level: %{y:.2f} m</b><br>" +
-            "<b>Season: %{customdata}</b><br>" +
+            f"<b>{name}</b><br>"
+            "<b>Date: %{x}</b><br>"
+            f"<b>{value_label}: %{{y:.2f}} {value_unit}</b><br>"
+            "<b>Season: %{customdata}</b><br>"
             "<extra></extra>"
         ),
-        customdata=season_texts,
+        customdata=customdata,
         connectgaps=False,
         opacity=0.9,
-        hoverlabel=dict(
-            bgcolor="white",
-            bordercolor=color,
-            font=dict(size=10, color="black")
-        )
+        hoverlabel=dict(bgcolor="white", bordercolor=color, font=dict(size=10, color="black")),
     )
 
 
-def plot_interactive_hydrograph(data: pd.DataFrame, well_columns: List[str]) -> Optional[go.Figure]:
-    """Create an interactive hydrograph with well selection dropdown - optimized for speed."""
+def _apply_hydrograph_layout(fig: go.Figure, *, y_title: str = "Value") -> go.Figure:
+    """Shared dual-panel layout (original on top, resampled below)."""
+    fig.update_layout(
+        title=dict(
+            text="<b>Interactive Hydrograph</b>",
+            font=dict(size=24, **PLOTLY_FONT),
+            x=0.5,
+            y=0.98,
+            xanchor="center",
+            yanchor="top",
+        ),
+        height=PLOT_HEIGHT,
+        width=PLOT_WIDTH,
+        hovermode="closest",
+        showlegend=True,
+        paper_bgcolor=COLORS["light"],
+        plot_bgcolor=COLORS["background"],
+        legend=dict(
+            title=dict(text="Time Intervals", font=dict(size=14, **PLOTLY_FONT)),
+            bgcolor="rgba(255, 255, 255, 0.95)",
+            bordercolor=COLORS["border"],
+            borderwidth=1,
+            font=dict(size=11, color=COLORS["text_muted"], family=FONT_FAMILY),
+            itemsizing="constant",
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            traceorder="normal",
+            groupclick="toggleitem",
+        ),
+        margin=dict(t=120, b=80, l=80, r=80),
+        yaxis=dict(domain=[0.55, 1], title=y_title),
+        yaxis2=dict(domain=[0.08, 0.47], title=y_title),
+        uirevision=True,
+        dragmode="zoom",
+        font=PLOTLY_FONT,
+        xaxis=dict(type="date"),
+        xaxis2=dict(type="date"),
+    )
+    fig.update_xaxes(
+        title_text="",
+        showgrid=True,
+        gridcolor="rgba(52, 73, 94, 0.15)",
+        zeroline=False,
+        showline=True,
+        linecolor="#BDC3C7",
+        tickfont=dict(size=12, **PLOTLY_FONT),
+        row=1,
+        col=1,
+    )
+    fig.update_xaxes(
+        title_text="Date",
+        title_font=dict(size=14, **PLOTLY_FONT),
+        showgrid=True,
+        gridcolor="rgba(52, 73, 94, 0.15)",
+        zeroline=False,
+        showline=True,
+        linecolor="#BDC3C7",
+        tickfont=dict(size=12, **PLOTLY_FONT),
+        row=2,
+        col=1,
+    )
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor="rgba(52, 73, 94, 0.15)",
+        zeroline=False,
+        showline=True,
+        linecolor="#BDC3C7",
+        tickfont=dict(size=12, **PLOTLY_FONT),
+        title_font=dict(size=14, **PLOTLY_FONT),
+    )
+    return fig
+
+
+def build_dual_panel_figure(spec: dict, intervals: dict) -> go.Figure:
+    """
+    Original dual-panel hydrograph for one series:
+    top = Original, bottom = resampled intervals with the usual colours.
+    """
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.05)
+
+    if "original" in intervals:
+        x, y = intervals["original"]
+        fig.add_trace(
+            create_trace(
+                x,
+                y,
+                INTERVAL_DISPLAY_NAMES["original"],
+                INTERVAL_COLORS["original"],
+                value_label=spec["value_label"],
+                value_unit=spec["value_unit"],
+                visible=True,
+                show_legend=True,
+                mode="lines",
+            ),
+            row=1,
+            col=1,
+        )
+
+    for interval in spec["intervals"]:
+        if interval == "original" or interval not in intervals:
+            continue
+        x, y = intervals[interval]
+        display_name = INTERVAL_DISPLAY_NAMES.get(interval, interval)
+        mode = (
+            "lines+markers"
+            if interval in ("monthly", "3-monthly", "6-monthly", "yearly")
+            else "lines"
+        )
+        fig.add_trace(
+            create_trace(
+                x,
+                y,
+                display_name,
+                INTERVAL_COLORS.get(interval, COLORS["primary"]),
+                value_label=spec["value_label"],
+                value_unit=spec["value_unit"],
+                visible=True,
+                show_legend=True,
+                mode=mode,
+            ),
+            row=2,
+            col=1,
+        )
+
+    return _apply_hydrograph_layout(fig, y_title=spec.get("y_title", "Value"))
+
+
+def plot_interactive_hydrograph(data, well_columns: List[str]) -> Optional[go.Figure]:
     
     try:
-        # Fast data preprocessing for maximum speed
         data = preprocess_data_for_speed(data)
-        
-        # Fast data hash for caching
-        data_hash = str(hash(str(data.shape) + str(data.columns.tolist())))
-        
-        # Create figure with minimal overhead
-        fig = make_subplots(
-            rows=2, cols=1,
-            shared_xaxes=True,
-            vertical_spacing=0.05
-        )
-        
-        traces = []
-        well_trace_counts = {}  # Track how many traces each well gets
+        specs = series_plot_specs(data, well_columns)
+        if not specs:
+            return None
 
-        # Process each well with maximum speed
-        for well in well_columns:
-            # Check cache first
-            cached_intervals = get_cached_well_data(data_hash, well)
-            
-            if cached_intervals is not None:
-                intervals = cached_intervals
+        data_hash = str(hash(str(data.shape) + str(list(data.columns))))
+        fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.05)
+
+        traces = []
+        series_trace_counts = {}
+        series_y_titles = {}
+
+        for spec in specs:
+            column = spec["column"]
+            cache_key = f"{column}:{spec['how']}"
+            cached = get_cached_well_data(data_hash, cache_key)
+            if cached is not None:
+                intervals = cached
             else:
-                # Calculate intervals - optimized function
-                intervals = calculate_all_intervals_for_well(data, well)
-                
-                # Cache results
+                intervals = calculate_all_intervals_for_series(
+                    data,
+                    column,
+                    how=spec["how"],
+                    interval_names=spec["intervals"],
+                )
                 if intervals:
-                    cache_well_data(data_hash, well, intervals)
-            
+                    cache_well_data(data_hash, cache_key, intervals)
+
             if not intervals:
                 continue
-            
+
             trace_count = 0
-            
-            # Create traces efficiently - only create what we have data for
-            # First subplot: Original data
-            if 'original' in intervals:
-                x, y = intervals['original']
-                traces.append((
-                    create_trace(x, y, "Original Data", INTERVAL_COLORS['original'], well, False, True, 'lines'),
-                    1
-                ))
+            # Top panel: original only
+            if "original" in intervals:
+                x, y = intervals["original"]
+                traces.append(
+                    (
+                        create_trace(
+                            x,
+                            y,
+                            INTERVAL_DISPLAY_NAMES["original"],
+                            INTERVAL_COLORS["original"],
+                            value_label=spec["value_label"],
+                            value_unit=spec["value_unit"],
+                            visible=False,
+                            show_legend=True,
+                            mode="lines",
+                        ),
+                        1,
+                    )
+                )
                 trace_count += 1
-            
-            # Second subplot: All resampled intervals in specific order
-            interval_order = ['hourly', 'daily', 'monthly', '6-monthly', 'yearly']
-            for interval in interval_order:
-                if interval in intervals:
-                    x, y = intervals[interval]
-                    # Map interval names to display names
-                    if interval == '6-monthly':
-                        display_name = "6-Monthly"
-                        actual_interval = '6-monthly'
-                    else:
-                        display_name = interval.capitalize()
-                        actual_interval = interval
-                    
-                    mode = 'lines+markers' if actual_interval in ['monthly', '6-monthly', 'yearly'] else 'lines'
-                    traces.append((
-                        create_trace(x, y, display_name, INTERVAL_COLORS[actual_interval], well, False, True, mode),
-                        2
-                    ))
-                    trace_count += 1
-            
-            well_trace_counts[well] = trace_count
+
+            # Bottom panel: resampled ladder
+            for interval in spec["intervals"]:
+                if interval == "original" or interval not in intervals:
+                    continue
+                x, y = intervals[interval]
+                display_name = INTERVAL_DISPLAY_NAMES.get(interval, interval)
+                mode = (
+                    "lines+markers"
+                    if interval in ("monthly", "3-monthly", "6-monthly", "yearly")
+                    else "lines"
+                )
+                traces.append(
+                    (
+                        create_trace(
+                            x,
+                            y,
+                            display_name,
+                            INTERVAL_COLORS.get(interval, COLORS["primary"]),
+                            value_label=spec["value_label"],
+                            value_unit=spec["value_unit"],
+                            visible=False,
+                            show_legend=True,
+                            mode=mode,
+                        ),
+                        2,
+                    )
+                )
+                trace_count += 1
+
+            series_trace_counts[column] = trace_count
+            series_y_titles[column] = spec["y_title"]
 
         if not traces:
             return None
-        
-        # Add all traces at once - faster than individual adds
+
         for trace, row in traces:
             fig.add_trace(trace, row=row, col=1)
 
-        # Create dropdown buttons efficiently
-        buttons = []
-        
-        # Default button
-        buttons.append({
-            'label': "**Select Well**",
-            'method': "restyle",
-            'args': [{"visible": [False] * len(traces)}],
-            'name': 'none'
-        })
-        
-        # Well selection buttons
+        buttons = [
+            {
+                "label": "**Select series**",
+                "method": "update",
+                "args": [
+                    {"visible": [False] * len(traces)},
+                    {
+                        "yaxis.title.text": "Value",
+                        "yaxis2.title.text": "Value",
+                    },
+                ],
+            }
+        ]
         trace_idx = 0
-        for well in well_columns:
-            if well in well_trace_counts:
-                trace_count = well_trace_counts[well]
-                visibility = [False] * len(traces)
-                visibility[trace_idx:trace_idx + trace_count] = [True] * trace_count
-                
-                buttons.append({
-                    'label': well,
-                    'method': "restyle",
-                    'args': [{"visible": visibility}]
-                })
-                trace_idx += trace_count
+        for spec in specs:
+            column = spec["column"]
+            if column not in series_trace_counts:
+                continue
+            count = series_trace_counts[column]
+            visibility = [False] * len(traces)
+            visibility[trace_idx : trace_idx + count] = [True] * count
+            y_title = series_y_titles[column]
+            buttons.append(
+                {
+                    "label": spec["label"],
+                    "method": "update",
+                    "args": [
+                        {"visible": visibility},
+                        {
+                            "yaxis.title.text": y_title,
+                            "yaxis2.title.text": y_title,
+                        },
+                    ],
+                }
+            )
+            trace_idx += count
 
-        # Simplified dropdown menu
-        dropdown_menu = [{
-            'buttons': buttons,
-            'direction': 'down',
-            'showactive': True,
-            'active': 0,
-            'x': 1.00, 'xanchor': 'right',
-            'y': 1.15, 'yanchor': 'top',
-            'bgcolor': 'rgba(255, 255, 255, 0.95)',
-            'bordercolor': '#E9ECEF',
-            'borderwidth': 2,
-            'font': dict(size=12, color='#495057', family='Arial, sans-serif')
-        }]
+        dropdown_menu = [
+            {
+                "buttons": buttons,
+                "direction": "down",
+                "showactive": True,
+                "active": 0,
+                "x": 1.00,
+                "xanchor": "right",
+                "y": 1.15,
+                "yanchor": "top",
+                "bgcolor": "rgba(255, 255, 255, 0.95)",
+                "bordercolor": COLORS["border"],
+                "borderwidth": 2,
+                "font": dict(size=12, color=COLORS["text_muted"], family=FONT_FAMILY),
+            }
+        ]
 
-        # Fast layout update - minimal styling for speed
-        start_time = time.time()
-        
-        # Use minimal layout for large datasets to prevent hanging
-        if len(traces) > 50:  # If we have many traces, use minimal layout
-            try:
-                fig.update_layout(
-                    title=dict(
-                        text="<b>Interactive Groundwater Hydrograph</b>",
-                        font=dict(size=24, color='#2C3E50', family='Arial, sans-serif'),
-                        x=0.5,
-                        y=0.98,
-                        xanchor='center',
-                        yanchor='top'
-                    ),
-                    height=PLOT_HEIGHT,
-                    width=PLOT_WIDTH,
-                    updatemenus=dropdown_menu,
-                    hovermode="closest",
-                    showlegend=True,
-                    paper_bgcolor='#F8F9FA',  # Light gray background
-                    plot_bgcolor='white',
-                    legend=dict(
-                        title=dict(
-                            text="Time Intervals",
-                            font=dict(size=14, color='#2C3E50', family='Arial, sans-serif')
-                        ),
-                        bgcolor='rgba(255, 255, 255, 0.95)',
-                        bordercolor='#E9ECEF',
-                        borderwidth=1,
-                        font=dict(size=11, color='#495057', family='Arial, sans-serif'),
-                        itemsizing='constant',
-                        orientation='h',  # Horizontal layout
-                        yanchor='bottom',
-                        y=1.02,
-                        xanchor='center',
-                        x=0.5,
-                        traceorder='normal',
-                        groupclick='toggleitem'  # Click on legend item toggles only that item
-                    ),
-                    margin=dict(t=120, b=80, l=80, r=80),  # Increased top margin for annotations
-                    yaxis=dict(domain=[0.55, 1]),
-                    yaxis2=dict(domain=[0.08, 0.47]),
-                    uirevision=True,
-                    dragmode='zoom',
-                    selectdirection='any',
-                    font=dict(family='Arial, sans-serif', size=12, color='#495057')
-                )
-            except Exception as e:
-                # Fallback to absolute minimal layout
-                fig.update_layout(
-                    title="Interactive Groundwater Hydrograph",
-                    height=PLOT_HEIGHT,
-                    width=PLOT_WIDTH,
-                    updatemenus=dropdown_menu
-                )
-        else:
-            # Standard layout for smaller datasets
-            try:
-                fig.update_layout(
-                    title=dict(
-                        text="<b>Interactive Groundwater Hydrograph</b>",
-                        font=dict(size=24, color='#2C3E50', family='Arial, sans-serif'),
-                        x=0.5,
-                        y=0.98,
-                        xanchor='center',
-                        yanchor='top'
-                    ),
-                    height=PLOT_HEIGHT,
-                    width=PLOT_WIDTH,
-                    updatemenus=dropdown_menu,
-                    hovermode="closest",
-                    showlegend=True,
-                    paper_bgcolor='#F8F9FA',
-                    plot_bgcolor='white',
-                    legend=dict(
-                        title=dict(
-                            text="Time Intervals",
-                            font=dict(size=14, color='#2C3E50', family='Arial, sans-serif')
-                        ),
-                        bgcolor='rgba(255, 255, 255, 0.95)',
-                        bordercolor='#E9ECEF',
-                        borderwidth=1,
-                        font=dict(size=11, color='#495057', family='Arial, sans-serif'),
-                        itemsizing='constant',
-                        orientation='h',  # Horizontal layout
-                        yanchor='bottom',
-                        y=1.02,
-                        xanchor='center',
-                        x=0.5,
-                        traceorder='normal',
-                        groupclick='toggleitem'  # Click on legend item toggles only that item
-                    ),
-                    margin=dict(t=140, b=100, l=100, r=50),  # Increased top margin for annotations
-                    yaxis=dict(domain=[0.55, 1]),
-                    yaxis2=dict(domain=[0.08, 0.47]),
-                    font=dict(family='Arial, sans-serif', size=12, color='#495057'),
-                )
-            except Exception as e:
-                # Fallback to absolute minimal layout
-                fig.update_layout(
-                    title="Interactive Groundwater Hydrograph",
-                    height=PLOT_WIDTH,
-                    width=PLOT_WIDTH,
-                    updatemenus=dropdown_menu
-                )
+        fig.update_layout(
+            title=dict(
+                text="<b>Interactive Hydrograph</b>",
+                font=dict(size=24, **PLOTLY_FONT),
+                x=0.5,
+                y=0.98,
+                xanchor="center",
+                yanchor="top",
+            ),
+            height=PLOT_HEIGHT,
+            width=PLOT_WIDTH,
+            updatemenus=dropdown_menu,
+            hovermode="closest",
+            showlegend=True,
+            paper_bgcolor=COLORS["light"],
+            plot_bgcolor=COLORS["background"],
+            legend=dict(
+                title=dict(text="Time Intervals", font=dict(size=14, **PLOTLY_FONT)),
+                bgcolor="rgba(255, 255, 255, 0.95)",
+                bordercolor=COLORS["border"],
+                borderwidth=1,
+                font=dict(size=11, color=COLORS["text_muted"], family=FONT_FAMILY),
+                itemsizing="constant",
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="center",
+                x=0.5,
+                traceorder="normal",
+                groupclick="toggleitem",
+            ),
+            margin=dict(t=120, b=80, l=80, r=80),
+            yaxis=dict(domain=[0.55, 1], title="Value"),
+            yaxis2=dict(domain=[0.08, 0.47], title="Value"),
+            uirevision=True,
+            dragmode="zoom",
+            font=PLOTLY_FONT,
+            xaxis=dict(type="date"),
+            xaxis2=dict(type="date"),
+        )
 
-        # Check timeout
-        if time.time() - start_time > 30:  # 30 second timeout
-            pass
+        fig.update_xaxes(
+            title_text="",
+            showgrid=True,
+            gridcolor="rgba(52, 73, 94, 0.15)",
+            zeroline=False,
+            showline=True,
+            linecolor="#BDC3C7",
+            tickfont=dict(size=12, **PLOTLY_FONT),
+            row=1,
+            col=1,
+        )
+        fig.update_xaxes(
+            title_text="Date",
+            title_font=dict(size=14, **PLOTLY_FONT),
+            showgrid=True,
+            gridcolor="rgba(52, 73, 94, 0.15)",
+            zeroline=False,
+            showline=True,
+            linecolor="#BDC3C7",
+            tickfont=dict(size=12, **PLOTLY_FONT),
+            row=2,
+            col=1,
+        )
+        fig.update_yaxes(
+            showgrid=True,
+            gridcolor="rgba(52, 73, 94, 0.15)",
+            zeroline=False,
+            showline=True,
+            linecolor="#BDC3C7",
+            tickfont=dict(size=12, **PLOTLY_FONT),
+            title_font=dict(size=14, **PLOTLY_FONT),
+        )
 
-        # Fast axes configuration - batch updates to prevent hanging
-        try:
-            # Configure axes 
-            fig.update_xaxes(
-                title_text="",  # No title for first subplot
-                showgrid=True,
-                gridcolor='rgba(52, 73, 94, 0.15)',
-                gridwidth=0.8,
-                zeroline=False,
-                showline=True,
-                linecolor='#BDC3C7',
-                linewidth=1,
-                tickfont=dict(size=12, color='#495057', family='Arial, sans-serif', weight='bold'),
-                row=1, col=1
-            )
-            
-            fig.update_xaxes(
-                title_text="Date",  # Title only for second subplot
-                title_font=dict(size=14, color='#2C3E50', family='Arial, sans-serif', weight='bold'),
-                showgrid=True,
-                gridcolor='rgba(52, 73, 94, 0.15)',
-                gridwidth=0.8,
-                zeroline=False,
-                showline=True,
-                linecolor='#BDC3C7',
-                linewidth=1,
-                tickfont=dict(size=12, color='#495057', family='Arial, sans-serif', weight='bold'),
-                row=2, col=1
-            )
-            
-            # Configure y-axes with shared label
-            fig.update_yaxes(
-                showgrid=True,
-                gridcolor='rgba(52, 73, 94, 0.15)',
-                gridwidth=0.8,
-                zeroline=False,
-                showline=True,
-                linecolor='#BDC3C7',
-                linewidth=1,
-                title_font=dict(size=14, color='#2C3E50', family='Arial, sans-serif', weight='bold'),
-                tickfont=dict(size=12, color='#495057', family='Arial, sans-serif', weight='bold')
-            )
-            
-            # Add shared y-axis label
-            fig.update_layout(
-                yaxis_title=dict(
-                    text="Groundwater Level",
-                    font=dict(size=14, color='#2C3E50', family='Arial, sans-serif', weight='bold')
-                ),
-                yaxis2_title=dict(
-                    text="Groundwater Level",
-                    font=dict(size=14, color='#2C3E50', family='Arial, sans-serif', weight='bold')
-                )
-            )
-        except Exception as e:
-            pass
-        
-        # Fast date axis setup - single update to prevent hanging
-        try:
-            fig.update_layout(
-                xaxis=dict(type='date'),
-                xaxis2=dict(type='date')
-            )
-        except Exception as e:
-            pass
-        
         return fig
-
-    except Exception as e:
+    except Exception:
+        traceback.print_exc()
         return None
-
