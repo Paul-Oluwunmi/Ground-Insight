@@ -96,9 +96,9 @@ def main_unified(use_folder_mode, csv_folder_path, rainfall_filename, mapping_fi
                 print("QUALITY-CATEGORISED DATA AVAILABLE")
                 print("="*60)
                 print("We have three quality-categorised datasets:")
-                print("• Best Quality (A): Most reliable trends, highest confidence")
-                print("• Second Best (N): Good trends, moderate confidence")
-                print("• Unsure (F): Trends with lower confidence, may need verification")
+                print("â€¢ Best Quality (A): Most reliable trends, highest confidence")
+                print("â€¢ Second Best (N): Good trends, moderate confidence")
+                print("â€¢ Unsure (F): Trends with lower confidence, may need verification")
                 print("\nWould you like to use quality-categorised data for analysis?")
                 
                 while True:
@@ -141,7 +141,15 @@ def main_unified(use_folder_mode, csv_folder_path, rainfall_filename, mapping_fi
                 else:
                     print("\nUsing combined data (all qualities) for analysis.")
             
-            print("\n" + "="*60)
+            # Seed in-memory session so Env Data can publish into this table
+            # and later tools (Forecasting / Drought / Anomaly) reuse it.
+            from src.session import get_workspace
+
+            get_workspace().set_wells(data, well_columns)
+            print("\n" + get_workspace().status_text())
+
+            # One tool per session: show the menu once, run the choice, then return.
+            print("\n" + "=" * 60)
             print("Select visualisation type:")
             print("1. Static Interactive Plot")
             print("2. Julian Plot")
@@ -149,22 +157,38 @@ def main_unified(use_folder_mode, csv_folder_path, rainfall_filename, mapping_fi
             print("4. Overlay")
             print("5. Monthly Statistics")
             print("6. Statistical Analysis")
-            print("7. Extreme Value Analysis MAXIMA")
-            print("8. Extreme Value Analysis POT")
-            print("9. Wavelet Analysis")
-            print("10. Batch Mann-Kendall Analysis")
-            print("11. All")
-            print("12. Exit")
-            print("="*60)
+            print("7. Anomaly Detection")
+            print("8. Extreme Value Analysis MAXIMA")
+            print("9. Extreme Value Analysis POT")
+            print("10. Wavelet Analysis")
+            print("11. Batch Mann-Kendall Analysis")
+            print("12. Drought Indices (SPI / SGI / RAI)")
+            print("13. Groundwater Forecasting")
+            print("14. Environmental Data Processing (NetCDF / GRIB)")
+            print("15. Exit")
+            print("=" * 60)
+            print(get_workspace().status_text())
             while True:
-                choice = input("\nEnter your choice (1-12): ")
-                if choice in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']:
+                choice = input("\nEnter your choice (1-15): ").strip()
+                if choice in [str(i) for i in range(1, 16)]:
                     break
-                print("Invalid input. Please enter a number between 1 and 12.")
-            if choice == '12':
+                print("Invalid input. Please enter a number between 1 and 15.")
+
+            if choice == "15":
                 print("\nExiting programme...")
-                return None, None, None, None
-            run_visualisation(data, well_columns, choice, mapping_dict)
+            else:
+                try:
+                    data = get_workspace().analysis_frame()
+                    well_columns = get_workspace().well_columns()
+                except Exception:
+                    pass
+                run_visualisation(data, well_columns, choice, mapping_dict)
+
+            try:
+                data = get_workspace().analysis_frame()
+                well_columns = get_workspace().well_columns()
+            except Exception:
+                pass
             return data, well_columns, mapping_dict, quality_dfs
         else:
             print("\n Failed to load data. Please check your file names and data format.")
@@ -182,6 +206,7 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             from src.plotting.static_plots import run_static_plots
             run_static_plots(data, well_columns)
 
+       
         elif choice == '2':
             print("\nCreating Julian plot...")
             from src.plotting.julian_plot import run_julian_plot
@@ -208,21 +233,26 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             run_statistical_analysis(data, well_columns)
 
         elif choice == '7':
+            print("\nLaunching Anomaly Detection...")
+            from src.plotting.anomaly_detection import run_anomaly_detection
+            run_anomaly_detection(data, well_columns)
+
+        elif choice == '8':
             print("\nLaunching Extreme Value Analysis...")
             from src.plotting.Extreme_Value_Analysis import run_eva_analysis
             run_eva_analysis(data, well_columns)
 
-        elif choice == '8':
+        elif choice == '9':
             print("\nLaunching POT Analysis...")
             from src.plotting.Extreme_Value_Analysis_POT import run_pot_dashboard
             run_pot_dashboard(data, well_columns)
 
-        elif choice == '9':
+        elif choice == '10':
             print("\nLaunching Wavelet Analysis...")
             from src.plotting.wavelet_analysis import run_wavelet_analysis
             run_wavelet_analysis(data, well_columns)
 
-        elif choice == '10':
+        elif choice == '11':
             print("\nLaunching Batch Mann-Kendall Trend Analysis...")
             # Import directly from the file to avoid triggering src.plotting.__init__.py
             # which has circular imports with Extreme_Value_Analysis
@@ -348,88 +378,34 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             print("BATCH MANN-KENDALL ANALYSIS COMPLETED")
             print("="*80)
 
-        elif choice == '11':
-             print("\nRunning all visualisations...")
-             run_all_visualisations(data, well_columns, mapping_dict)
-           
+        elif choice == '12':
+            print("\nLaunching Drought Indices (SPI / SGI)...")
+            from src.plotting.drought_indices import run_drought_indices
+            run_drought_indices(data, well_columns)
+
+        elif choice == '13':
+            print("\nLaunching Groundwater Forecasting...")
+            from src.plotting.forecasting import run_forecasting
+            run_forecasting(data, well_columns)
+
+        elif choice == '14':
+            print("\nLaunching Environmental Data Processing...")
+            from src.environmental_data import run_environmental_data
+            from src.session import get_workspace
+
+            print(get_workspace().status_text())
+            print(
+                "Tip: after Extract, use Publish to session as mm_Rain, "
+                "then re-run main_unified() and open Forecasting / Drought / Anomaly."
+            )
+            run_environmental_data()
+
         else:
-            print("\nInvalid choice. Please enter 1-12.")
+            print("\nInvalid choice. Please enter 1-15.")
            
     except Exception as e:
         print(f"Error in visualisation: {str(e)}")
         import traceback
         print("\nFull traceback:")
         traceback.print_exc()
-
-
-def run_all_visualisations(data, well_columns, mapping_dict=None):
-    """Run all visualisation types"""
-    try:
-        # Import all visualisation functions
-        from src.plotting.static_plots import plot_interactive_hydrograph
-        from src.plotting.julian_plot import run_julian_plot
-        from src.plotting.subplot import run_subplot
-        from src.plotting.overlay import run_overlay
-        from src.plotting.statistical_tests import run_statistical_analysis
-        from src.plotting.statistics import run_statistics
-        from src.plotting.Extreme_Value_Analysis import run_eva_analysis
-        from src.plotting.Extreme_Value_Analysis_POT import run_pot_dashboard
-        from src.plotting.wavelet_analysis import run_wavelet_analysis
-        # Simple import, just like EVA
-        from src.plotting.Batch_Mann_Kendall import (
-            run_yearly_water_level_statistics,
-            run_hydrological_year_analysis_both_types,
-            run_comprehensive_original_mk_batch_analysis_separate_files,
-            run_comprehensive_seasonal_mk_batch_analysis_separate_files
-        )
-
-        print("\nCreating static interactive plot...")
-        fig = plot_interactive_hydrograph(data, well_columns)
-        if fig is not None:
-            fig.show()
-           
-        print("\nCreating Julian plot...")
-        run_julian_plot(data, well_columns)
-       
-        print("\nLaunching subplot application...")
-        run_subplot(data, well_columns)
-       
-        print("\nLaunching overlay application...")
-        run_overlay(data, well_columns)
-       
-        print("\nLaunching Monthly Statistics...")
-        run_statistics(data, well_columns)
-       
-        print("\nLaunching Statistical Analysis...")
-        run_statistical_analysis(data, well_columns)
-       
-        print("\nLaunching Extreme Value Analysis MAXIMA...")
-        run_eva_analysis(data, well_columns)
-       
-        print("\nLaunching Extreme Value Analysis POT...")
-        run_pot_dashboard(data, well_columns)
-
-        print("\nLaunching Wavelet Analysis...")  
-        run_wavelet_analysis(data, well_columns)
-       
-        print("\nLaunching Batch Mann-Kendall Trend Analysis...")
-        print("\n[1/4] Running Original Mann-Kendall Analysis...")
-        run_comprehensive_original_mk_batch_analysis_separate_files(
-            data, well_columns, mapping_dict=mapping_dict
-        )
-        print("\n[2/4] Running Seasonal Mann-Kendall Analysis...")
-        run_comprehensive_seasonal_mk_batch_analysis_separate_files(
-            data, well_columns, mapping_dict=mapping_dict
-        )
-        print("\n[3/4] Running Hydrological Year Analysis...")
-        run_hydrological_year_analysis_both_types(
-            data, well_columns, mapping_dict=mapping_dict
-        )
-        print("\n[4/4] Running Yearly Water Level Statistics...")
-        run_yearly_water_level_statistics(
-            data, well_columns, mapping_dict=mapping_dict
-        )
-
-    except Exception as e:
-        print(f"Error in all visualisations: {str(e)}")
 

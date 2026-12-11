@@ -9,7 +9,7 @@ import pandas as pd
 import numpy as np
 from .format_detection import detect_data_format
 from .indexed_loader import load_indexed_format
-from .utils import clean_filename, convert_units, remove_duplicates
+from .utils import clean_filename, convert_units, remove_duplicates, polars_to_pandas
 from .rainfall_loader import load_rainfall_data, merge_rainfall_data
 from .datetime_parser import parse_datetime_column, COMMON_DATE_FORMATS
 
@@ -105,7 +105,7 @@ def load_and_process_data(groundwater_filename, data_folder=None, rainfall_filen
                 
         elif format_type == 'long':
             # Handle long format data (WellNo/Value or name/level)
-            data_pd = data.to_pandas()
+            data_pd = polars_to_pandas(data)
             
             # Standardize column names
             col_mapping = {}
@@ -151,7 +151,7 @@ def load_and_process_data(groundwater_filename, data_folder=None, rainfall_filen
             
         elif format_type == 'wide':
             # Handle wide format data
-            data_pd = data.to_pandas()
+            data_pd = polars_to_pandas(data)
             
             # Handle datetime column
             datetime_col = None

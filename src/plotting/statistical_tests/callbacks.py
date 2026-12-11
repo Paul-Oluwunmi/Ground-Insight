@@ -199,3 +199,203 @@ def register_callbacks(app, data_df, well_columns):
             traceback.print_exc()
             return dcc.Graph(figure=go.Figure())
 
+    @app.callback(
+        Output("mv-target", "options"),
+        Input("mv-features", "value"),
+    )
+    def sync_mv_target_options(features):
+        feats = features or []
+        # Target should be a groundwater well (not rainfall alone as only option)
+        opts = [{"label": f, "value": f} for f in feats if f != "mm_Rain"]
+        if not opts:
+            opts = [{"label": w, "value": w} for w in wells]
+        return opts
+
+    @app.callback(
+        [
+            Output("mv-results", "children"),
+            Output("mv-status", "children"),
+        ],
+        Input("mv-run-button", "n_clicks"),
+        State("mv-features", "value"),
+        State("mv-target", "value"),
+        State("mv-corr-method", "value"),
+        prevent_initial_call=True,
+    )
+    def run_multivariate(n_clicks, features, target, corr_method):
+        if not n_clicks:
+            return no_update, no_update
+
+        from src.multivariate import (
+            build_feature_matrix,
+            correlation_matrix,
+            ols_regression,
+            partial_correlation_matrix,
+            rank_by_correlation,
+            run_pca,
+            stepwise_r2_forward,
+        )
+        from .multivariate_figures import (
+            correlation_heatmap,
+            pca_loadings_figure,
+            pca_scree_figure,
+            regression_residual_figure,
+        )
+        from .multivariate_tables import (
+            alignment_summary,
+            feature_rank_table,
+            regression_table,
+            stepwise_table,
+        )
+
+        features = features or []
+        if len(features) < 2:
+            msg = html.Span(
+                "Select at least two variables.",
+                style={"color": "#c0392b", "fontWeight": "bold"},
+            )
+            return html.Div(), msg
+
+        if target and target not in features:
+            features = list(features) + [target]
+
+        try:
+            aligned = build_feature_matrix(data, features, freq="D", min_complete_rows=30)
+            if not aligned.get("ok"):
+                msg = html.Span(
+                    aligned.get("message", "Alignment failed"),
+                    style={"color": "#c0392b", "fontWeight": "bold"},
+                )
+                return html.Div(), msg
+
+            cols = aligned["columns"]
+            matrix = aligned["matrix"]
+            method = corr_method or "pearson"
+            if method == "partial":
+                corr = partial_correlation_matrix(matrix, cols)
+            else:
+                corr = correlation_matrix(matrix, cols, method=method)
+
+            # Ensure target is among aligned columns
+            if target not in cols:
+                target = cols[0]
+
+            fit = ols_regression(matrix, cols, target)
+            pca = run_pca(matrix, cols)
+            ranks = rank_by_correlation(matrix, cols, target, method="pearson")
+            steps = stepwise_r2_forward(matrix, cols, target, min_r2_gain=0.01)
+
+            blocks = [
+                alignment_summary(aligned),
+                dcc.Graph(figure=correlation_heatmap(corr)),
+                regression_table(fit),
+            ]
+            if fit.get("ok"):
+                blocks.append(dcc.Graph(figure=regression_residual_figure(fit)))
+            if pca.get("ok"):
+                blocks.extend(
+                    [
+                        dcc.Graph(figure=pca_scree_figure(pca)),
+                        dcc.Graph(figure=pca_loadings_figure(pca)),
+                    ]
+                )
+            else:
+                blocks.append(
+                    html.P(
+                        pca.get("message", "PCA unavailable"),
+                        style={"color": "#7f8c8d"},
+                    )
+                )
+            blocks.append(feature_rank_table(ranks))
+            blocks.append(stepwise_table(steps))
+
+            status = html.Span(
+                (
+                    f"Multivariate OK — n={aligned['n']}, p={aligned['p']}, "
+                    f"corr={method}"
+                    + (
+                        f", adj-R²={fit['adj_r2']:.3f}"
+                        if fit.get("ok")
+                        else ""
+                    )
+                ),
+                style={"color": "#27ae60", "fontWeight": "bold"},
+            )
+            return html.Div(blocks), status
+        except Exception as exc:
+            import traceback
+
+            traceback.print_exc()
+            return html.Div(), html.Span(
+                str(exc), style={"color": "#c0392b", "fontWeight": "bold"}
+            )
+
+    @app.callback(
+        [
+            Output("rgw-results", "children"),
+            Output("rgw-status", "children"),
+        ],
+        Input("rgw-run-button", "n_clicks"),
+        State("rgw-well", "value"),
+        State("rgw-max-lag", "value"),
+        prevent_initial_call=True,
+    )
+    def run_rainfall_response(n_clicks, well, max_lag):
+        if not n_clicks:
+            return no_update, no_update
+
+        from src.hydrology import analyse_rainfall_groundwater_response
+        from .response_figures import (
+            response_correlation_figure,
+            response_summary_table,
+            response_series_figure,
+        )
+
+        if not well:
+            return html.Div(), html.Span(
+                "Select a groundwater well.",
+                style={"color": "#c0392b", "fontWeight": "bold"},
+            )
+        if "mm_Rain" not in data.columns:
+            return html.Div(), html.Span(
+                "mm_Rain not found — load rainfall or publish Env Data first.",
+                style={"color": "#c0392b", "fontWeight": "bold"},
+            )
+
+        try:
+            result = analyse_rainfall_groundwater_response(
+                data,
+                well,
+                rainfall_column="mm_Rain",
+                max_lag_days=int(max_lag or 60),
+            )
+            if not result.get("ok"):
+                return html.Div(), html.Span(
+                    result.get("message", "Response analysis failed"),
+                    style={"color": "#c0392b", "fontWeight": "bold"},
+                )
+
+            blocks = [
+                response_summary_table(result),
+                dcc.Graph(figure=response_correlation_figure(result)),
+                dcc.Graph(figure=response_series_figure(result)),
+            ]
+            xcorr = result["cross_correlation"]
+            peak_r = xcorr.get("peak_correlation")
+            if peak_r is not None and peak_r == peak_r:
+                msg = (
+                    f"Response OK — {result['n_days']} days, "
+                    f"peak lag={xcorr.get('peak_lag')} d, r={float(peak_r):.3f}"
+                )
+            else:
+                msg = f"Response OK — {result['n_days']} days"
+            status = html.Span(msg, style={"color": "#27ae60", "fontWeight": "bold"})
+            return html.Div(blocks), status
+        except Exception as exc:
+            import traceback
+
+            traceback.print_exc()
+            return html.Div(), html.Span(
+                str(exc), style={"color": "#c0392b", "fontWeight": "bold"}
+            )
+

@@ -41,22 +41,18 @@ def create_subplots(data, well_columns):
     - Performance optimizations with caching
     """
     try:
-        import polars as pl
-        
-        # Ensure data is a pandas DataFrame for consistency
-        if isinstance(data, pl.DataFrame):
-            data = data.to_pandas()
-        
-        app = Dash(__name__)
-        
-        # Create layout with enhanced styling
-        app.layout = create_layout(well_columns)
-        
-        # Register callbacks
+        from src.utils.dashboard_styles import create_dash_app
+
+        from .data_processing import to_pandas_frame
+
+        # Arrow-safe conversion (avoids hard crash when PyArrow DLL is broken)
+        data = to_pandas_frame(data)
+
+        app = create_dash_app(__name__)
+        app.layout = create_layout(well_columns, data=data)
         register_callbacks(app, data, well_columns)
-        
         return app
-        
+
     except Exception as e:
         print(f"Error creating Dash app: {e}")
         return None

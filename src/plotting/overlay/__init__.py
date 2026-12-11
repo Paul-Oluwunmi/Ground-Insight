@@ -30,7 +30,9 @@ def create_interactive_overlay(data, well_columns, data_folder=None, rainfall_fi
         dash.Dash: Configured Dash application instance
     """
     try:
-        app = Dash(__name__)
+        from src.utils.dashboard_styles import create_dash_app
+
+        app = create_dash_app(__name__)
         
         # Prepare data for overlay
         data_lazy = prepare_data_for_overlay(data)

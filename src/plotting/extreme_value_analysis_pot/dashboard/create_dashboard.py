@@ -73,42 +73,9 @@ def create_pot_dashboard(data, location_columns):
     from .layout import create_layout
     from .callbacks import register_callbacks
     
-    app = dash.Dash(__name__, 
-                    suppress_callback_exceptions=True,
-                    update_title=None)
+    from src.utils.dashboard_styles import create_dash_app
 
-    app.index_string = '''
-    <!DOCTYPE html>
-    <html>
-        <head>
-            {%metas%}
-            <title>{%title%}</title>
-            {%favicon%}
-            {%css%}
-            <style>
-                html, body, #react-entry-point {
-                    height: 100%;
-                    width: 100%;
-                    margin: 0;
-                    padding: 0;
-                    background-color: white;
-                    overflow-y: auto;
-                }
-                body {
-                    min-height: 100vh;
-                }
-            </style>
-        </head>
-        <body>
-            {%app_entry%}
-            <footer>
-                {%config%}
-                {%scripts%}
-                {%renderer%}
-            </footer>
-        </body>
-    </html>
-    '''
+    app = create_dash_app(__name__)
     
     # Disable debug prints from Dash
     app.logger.handlers = []

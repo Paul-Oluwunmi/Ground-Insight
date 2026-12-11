@@ -7,6 +7,33 @@ import re
 import pandas as pd
 
 
+def polars_to_pandas(data):
+    """
+    Convert a Polars DataFrame to pandas without requiring a working PyArrow DLL.
+
+    Tries the normal ``to_pandas()`` path first. If PyArrow fails to load (common
+    on some Windows setups when Defender blocks the DLL), falls back to a
+    column-wise ``to_list()`` conversion that does not use Arrow.
+    """
+    if data is None:
+        return None
+    if isinstance(data, pd.DataFrame):
+        return data
+
+    try:
+        return data.to_pandas()
+    except Exception as exc:
+        logging.warning(
+            "Polars to_pandas() failed (%s); using Arrow-free fallback conversion",
+            exc,
+        )
+        try:
+            return pd.DataFrame({col: data[col].to_list() for col in data.columns})
+        except Exception as fallback_exc:
+            logging.error("Arrow-free Polars→pandas conversion failed: %s", fallback_exc)
+            raise
+
+
 def clean_filename(filename):
     """Clean filename by replacing spaces and special characters with underscores"""
     return re.sub(r'[^\w\-_.]', '_', filename).replace('__', '_').strip('_')

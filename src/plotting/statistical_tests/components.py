@@ -16,9 +16,9 @@ def create_statistical_guide():
             # Header
             html.Thead(
                 html.Tr([
-                    html.Th("Measure", style={'width': '20%', 'textAlign': 'left', 'padding': '12px', 'backgroundColor': '#f8f9fa', 'border': '1px solid #dee2e6'}),
-                    html.Th("Description", style={'width': '40%', 'textAlign': 'left', 'padding': '12px', 'backgroundColor': '#f8f9fa', 'border': '1px solid #dee2e6'}),
-                    html.Th("Interpretation", style={'width': '40%', 'textAlign': 'left', 'padding': '12px', 'backgroundColor': '#f8f9fa', 'border': '1px solid #dee2e6'})
+                    html.Th("Measure", style={**styles['table_header'], 'width': '20%'}),
+                    html.Th("Description", style={**styles['table_header'], 'width': '40%'}),
+                    html.Th("Interpretation", style={**styles['table_header'], 'width': '40%'})
                 ])
             ),
             # Body
@@ -92,6 +92,197 @@ def create_statistical_guide():
             'marginTop': '10px'
         })
     ], style=styles['guide_container'])
+
+
+def create_multivariate_guide(has_rainfall: bool = False):
+    """Guide for correlation, regression, PCA and feature selection."""
+    rain_note = (
+        "Rainfall column mm_Rain is available as an optional variable."
+        if has_rainfall
+        else "No mm_Rain column detected — analysis uses groundwater wells only."
+    )
+    return html.Div(
+        [
+            html.H3(
+                "Multivariate Analysis Guide",
+                style={"marginBottom": "12px", "color": "#2c3e50"},
+            ),
+            html.P(rain_note, style={"color": "#7f8c8d", "marginBottom": "12px"}),
+            html.Table(
+                [
+                    html.Thead(
+                        html.Tr(
+                            [
+                                html.Th("Measure", style={**styles["table_header"], "width": "22%"}),
+                                html.Th("Description", style={**styles["table_header"], "width": "40%"}),
+                                html.Th("Interpretation", style={**styles["table_header"], "width": "38%"}),
+                            ]
+                        )
+                    ),
+                    html.Tbody(
+                        [
+                            html.Tr(
+                                [
+                                    html.Td("Pearson / Spearman", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Pairwise association between aligned daily series.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "r near ±1 = strong linear/monotonic link; * / ** / *** mark p-values.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ]
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("Partial correlation", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Association after controlling for all other selected variables.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Useful when wells share a common climate driver.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ],
+                                style={"backgroundColor": "#f8f9fa"},
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("Multiple regression", style=styles["table_cell"]),
+                                    html.Td(
+                                        "OLS of the target well on the other selected variables.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "adj-R² and RMSE summarise fit; check residual plot for structure.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ]
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("PCA", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Principal components of standardised selected columns.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Scree shows variance captured; loadings show which wells drive PC1/PC2.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ],
+                                style={"backgroundColor": "#f8f9fa"},
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("Feature selection", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Correlation ranking plus forward selection by adj-R² gain.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Helps choose predictors before forecasting or process interpretation.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ]
+                            ),
+                        ]
+                    ),
+                ],
+                style={
+                    "width": "100%",
+                    "borderCollapse": "collapse",
+                    "border": "1px solid #dee2e6",
+                    "marginTop": "10px",
+                },
+            ),
+        ],
+        style=styles["guide_container"],
+    )
+
+
+def create_response_guide(has_rainfall: bool = False):
+    """Guide for rainfall–groundwater lag / response analysis."""
+    rain_note = (
+        "Requires mm_Rain on the working dataset (CSV load or Env Data publish)."
+        if has_rainfall
+        else "No mm_Rain column detected — load rainfall or publish an Env extract before using this tab."
+    )
+    return html.Div(
+        [
+            html.H3(
+                "Rainfall–Groundwater Response Guide",
+                style={"marginBottom": "12px", "color": "#2c3e50"},
+            ),
+            html.P(rain_note, style={"color": "#7f8c8d", "marginBottom": "12px"}),
+            html.Table(
+                [
+                    html.Thead(
+                        html.Tr(
+                            [
+                                html.Th("Measure", style={**styles["table_header"], "width": "22%"}),
+                                html.Th("Description", style={**styles["table_header"], "width": "40%"}),
+                                html.Th("Interpretation", style={**styles["table_header"], "width": "38%"}),
+                            ]
+                        )
+                    ),
+                    html.Tbody(
+                        [
+                            html.Tr(
+                                [
+                                    html.Td("Lag cross-correlation", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Pearson r between daily rainfall and groundwater at lag 0…N days.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Positive lag = level after rain (usual recharge direction).",
+                                        style=styles["table_cell"],
+                                    ),
+                                ]
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("Peak lag", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Lag with the strongest (prefer positive) correlation.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Statistical association only — not a physical recharge proof.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ],
+                                style={"backgroundColor": "#f8f9fa"},
+                            ),
+                            html.Tr(
+                                [
+                                    html.Td("Cumulative rainfall", style=styles["table_cell"]),
+                                    html.Td(
+                                        "Correlation of level with trailing 3/7/14/30-day rain totals.",
+                                        style=styles["table_cell"],
+                                    ),
+                                    html.Td(
+                                        "Best window hints the accumulation timescale that tracks levels.",
+                                        style=styles["table_cell"],
+                                    ),
+                                ]
+                            ),
+                        ]
+                    ),
+                ],
+                style={
+                    "width": "100%",
+                    "borderCollapse": "collapse",
+                    "border": "1px solid #dee2e6",
+                    "marginTop": "10px",
+                },
+            ),
+        ],
+        style=styles["guide_container"],
+    )
 
 
 def create_dropdowns(num_selections, well_options):

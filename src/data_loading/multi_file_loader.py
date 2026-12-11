@@ -9,7 +9,7 @@ import pandas as pd
 import numpy as np
 from .format_detection import detect_data_format
 from .indexed_loader import load_indexed_format
-from .utils import clean_filename, convert_units, remove_duplicates
+from .utils import clean_filename, convert_units, remove_duplicates, polars_to_pandas
 from .rainfall_loader import load_rainfall_data, merge_rainfall_data
 from .datetime_parser import parse_datetime_column
 from .single_file_loader import load_mapping_file
@@ -50,7 +50,7 @@ def process_single_csv_file(file_path, csv_file, convert_mm_to_m=False, remove_d
             return data_wide, wells
             
         elif format_type == 'long':
-            data_pd = data.to_pandas()
+            data_pd = polars_to_pandas(data)
             
             # Standardize column names
             col_mapping = {}
@@ -89,7 +89,7 @@ def process_single_csv_file(file_path, csv_file, convert_mm_to_m=False, remove_d
             return data_wide, wells
             
         elif format_type == 'wide':
-            data_pd = data.to_pandas()
+            data_pd = polars_to_pandas(data)
             
             # Handle datetime column
             datetime_col = None

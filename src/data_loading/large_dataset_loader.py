@@ -8,6 +8,7 @@ import polars as pl
 import pandas as pd
 import numpy as np
 import gc
+from .utils import polars_to_pandas
 
 
 def load_large_datasets(large_dataset_path):
@@ -59,7 +60,7 @@ def load_large_datasets(large_dataset_path):
                     print(f"Warning: No data in {file}")
                     continue
 
-                data_pd = data.to_pandas()
+                data_pd = polars_to_pandas(data)
 
                 col_mapping = {}
                 for col in data_pd.columns:

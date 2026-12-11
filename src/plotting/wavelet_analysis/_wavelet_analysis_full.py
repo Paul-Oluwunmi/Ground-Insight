@@ -159,10 +159,13 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
     default_scale = 32
 
     # Dash app
-    app = dash.Dash(__name__, suppress_callback_exceptions=True)
+    from src.utils.dashboard_styles import apply_dash_theme, styles as suite_styles
+
+    app = dash.Dash(__name__, suppress_callback_exceptions=True, update_title=None)
+    apply_dash_theme(app)
     app.layout = html.Div([
         html.Div([
-            html.H1("Wavelet Analysis Dashboard", style={'marginBottom': 30, 'color': '#222', 'fontSize': '48px', 'fontWeight': 'bold'}),
+            html.H1("Wavelet Analysis Dashboard", style=suite_styles["title"]),
         ], style={'textAlign': 'center', 'backgroundColor': 'white', 'padding': '20px 0 0 0'}),
         html.Div([
             # Controls Panel
@@ -794,15 +797,7 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
             persistence=True,
             persistence_type='session'
         ))
-        # Anomaly detection toggle
-        controls.append(dcc.Checklist(
-            id='show-anomaly',
-            options=[{'label': 'Detect Anomalies/Change Points', 'value': 'anomaly'}],
-            value=[],
-            style={'marginTop': 10, 'marginBottom': 10},
-            persistence=True,
-            persistence_type='session'
-        ))
+        # Anomaly detection moved to standalone menu tool (show-anomaly kept as hidden dummy)
         # Multi-level selection
         controls.append(html.Label("Select Levels for Custom Reconstruction:", style={'marginTop': 10}))
         controls.append(dcc.Checklist(
@@ -1405,302 +1400,7 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
                 except Exception as e:
                     pass  # Skip moving averages if error
                 
-                # 3. Anomaly Detection (Multiple Methods)
-                try:
-                    # Initialize anomaly detection results
-                    anomaly_results = {}
-                    
-                    # Method 1: Z-Score (Original) - using 2.0σ for more sensitivity
-                    mean_y = np.mean(y)
-                    std_y = np.std(y)
-                    z_scores = np.abs((y - mean_y) / std_y)
-                    z_anomalies = z_scores > 2.0  # Lowered from 2.5 for more sensitivity
-                    anomaly_results['Z-Score'] = z_anomalies
-                    
-                    # Method 2: IQR Method (Robust to outliers)
-                    Q1 = np.percentile(y, 25)
-                    Q3 = np.percentile(y, 75)
-                    IQR = Q3 - Q1
-                    lower_bound = Q1 - 1.5 * IQR
-                    upper_bound = Q3 + 1.5 * IQR
-                    iqr_anomalies = (y < lower_bound) | (y > upper_bound)
-                    anomaly_results['IQR'] = iqr_anomalies
-                    
-                    # Method 3: Modified Z-Score (Median-based, more robust)
-                    median_y = np.median(y)
-                    mad = np.median(np.abs(y - median_y))  # Median Absolute Deviation
-                    if mad > 0:
-                        modified_z_scores = 0.6745 * (y - median_y) / mad
-                        modified_z_anomalies = np.abs(modified_z_scores) > 3.5
-                    else:
-                        modified_z_anomalies = np.zeros(len(y), dtype=bool)
-                    anomaly_results['Modified Z-Score'] = modified_z_anomalies
-                    
-                    # Method 4: Rate-of-Change Detection (Sudden changes)
-                    if len(y) > 1:
-                        rate_of_change = np.abs(np.diff(y))
-                        change_threshold = np.percentile(rate_of_change, 95)  # Top 5% of changes
-                        change_anomalies = np.concatenate([[False], rate_of_change > change_threshold])
-                    else:
-                        change_anomalies = np.zeros(len(y), dtype=bool)
-                    anomaly_results['Rate-of-Change'] = change_anomalies
-                    
-                    # Method 5: Rolling Statistics (Adaptive)
-                    if len(y) > 30:  # Need sufficient data for rolling window
-                        window = min(30, len(y)//3)  # 30-point window or 1/3 of data
-                        y_series = pd.Series(y)
-                        rolling_mean = y_series.rolling(window=window, center=True).mean()
-                        rolling_std = y_series.rolling(window=window, center=True).std()
-                        
-                        # Fill NaN values at edges
-                        rolling_mean = rolling_mean.bfill().ffill()
-                        rolling_std = rolling_std.fillna(rolling_std.mean())
-                        
-                        rolling_z_scores = np.abs((y - rolling_mean) / rolling_std)
-                        rolling_anomalies = rolling_z_scores > 2.5
-                    else:
-                        rolling_anomalies = np.zeros(len(y), dtype=bool)
-                    anomaly_results['Rolling Statistics'] = rolling_anomalies
-                    
-                    # Method 6: Seasonal Analysis (if sufficient data)
-                    seasonal_anomalies = np.zeros(len(y), dtype=bool)
-                    if len(y) > 365 and len(x) > 365:  # Need at least 1 year of data
-                        try:
-                            # Create time series with date index
-                            ts_data = pd.Series(y, index=pd.to_datetime(x))
-                            
-                            # Resample to daily if needed and interpolate
-                            if len(ts_data) > 365:
-                                daily_ts = ts_data.resample('D').mean().interpolate()
-                                
-                                if len(daily_ts) >= 365 * 2:  # Need 2+ years for seasonal decomposition
-                                    from statsmodels.tsa.seasonal import seasonal_decompose
-                                    
-                                    # Seasonal decomposition
-                                    decomposition = seasonal_decompose(daily_ts, 
-                                                                     period=365,  # Yearly cycle
-                                                                     model='additive',
-                                                                     extrapolate_trend='freq')
-                                    
-                                    # Anomalies in residuals
-                                    residuals = decomposition.resid.dropna()
-                                    if len(residuals) > 0:
-                                        residual_std = np.std(residuals)
-                                        residual_threshold = 2.5 * residual_std
-                                        residual_anomalies = np.abs(residuals) > residual_threshold
-                                        
-                                        # Map back to original time series
-                                        seasonal_anomaly_dates = residuals[residual_anomalies].index
-                                        for date in seasonal_anomaly_dates:
-                                            # Find closest date in original data
-                                            time_diffs = np.abs(pd.to_datetime(x) - date)
-                                            closest_idx = np.argmin(time_diffs)
-                                            if closest_idx < len(seasonal_anomalies):
-                                                seasonal_anomalies[closest_idx] = True
-                        except ImportError:
-                            pass  # Skip seasonal analysis if statsmodels not available
-                        except Exception:
-                            pass  # Skip seasonal analysis if any error
-                    
-                    anomaly_results['Seasonal Analysis'] = seasonal_anomalies
-                    
-                    # Use Z-Score as the primary anomaly detection for basic functionality
-                    anomalies = anomaly_results['Z-Score']
-                    
-                    if np.any(anomalies):
-                        # Create multi-method visualization
-                        fig_anomaly = go.Figure()
-                        
-                        # Add traces for each method
-                        colors = ['blue', 'orange', 'green', 'purple', 'brown', 'pink']
-                        symbols = ['circle', 'square', 'diamond', 'cross', 'x', 'triangle-up']
-                        
-                        for i, (method_name, method_results) in enumerate(anomaly_results.items()):
-                            if np.any(method_results):
-                                fig_anomaly.add_trace(go.Scattergl(
-                                    x=x[method_results], y=y[method_results],
-                                    mode='markers', name=method_name,
-                                    marker=dict(color=colors[i % len(colors)], 
-                                              size=6, symbol=symbols[i % len(symbols)],
-                                              opacity=0.7),
-                                    visible=True if method_name == 'Z-Score' else 'legendonly'  # Show only Z-Score by default
-                                ))
-                        
-                        # Normal data background
-                        fig_anomaly.add_trace(go.Scattergl(
-                            x=x[~anomalies], y=y[~anomalies],
-                            mode='markers', name=f'{yaxis_label}',
-                            marker=dict(color='lightblue', size=4, opacity=0.7)
-                        ))
-                        
-                        # Add statistical reference lines
-                        mean_val = np.mean(y)
-                        std_val = np.std(y)
-                        median_val = np.median(y)
-                        Q1 = np.percentile(y, 25)
-                        Q3 = np.percentile(y, 75)
-                        
-                        # Z-Score threshold lines (±2.0σ) - use same mean/std as anomaly detection
-                        fig_anomaly.add_hline(y=mean_y + 2.0*std_y, 
-                                            line_dash="dash", line_color="red", line_width=2)
-                        fig_anomaly.add_hline(y=mean_y - 2.0*std_y, 
-                                            line_dash="dash", line_color="red", line_width=2)
-                        
-                        # Other statistical reference lines - no annotations
-                        fig_anomaly.add_hline(y=mean_val, line_dash="dot", line_color="gray")
-                        fig_anomaly.add_hline(y=median_val, line_dash="dot", line_color="green")
-                        fig_anomaly.add_hline(y=Q1, line_dash="dashdot", line_color="orange")
-                        fig_anomaly.add_hline(y=Q3, line_dash="dashdot", line_color="orange")
-                        
-                        # Add invisible traces for legend entries (reference lines)
-                        fig_anomaly.add_trace(go.Scatter(
-                            x=[None], y=[None], mode='lines',
-                            line=dict(color='red', dash='dash', width=2),
-                            name='±2.0σ (Z-Score Thresholds)',
-                            showlegend=True
-                        ))
-                        fig_anomaly.add_trace(go.Scatter(
-                            x=[None], y=[None], mode='lines',
-                            line=dict(color='gray', dash='dot'),
-                            name='Mean',
-                            showlegend=True
-                        ))
-                        fig_anomaly.add_trace(go.Scatter(
-                            x=[None], y=[None], mode='lines',
-                            line=dict(color='green', dash='dot'),
-                            name='Median',
-                            showlegend=True
-                        ))
-                        fig_anomaly.add_trace(go.Scatter(
-                            x=[None], y=[None], mode='lines',
-                            line=dict(color='orange', dash='dashdot'),
-                            name='Q1 (25th percentile)',
-                            showlegend=True
-                        ))
-                        fig_anomaly.add_trace(go.Scatter(
-                            x=[None], y=[None], mode='lines',
-                            line=dict(color='orange', dash='dashdot'),
-                            name='Q3 (75th percentile)',
-                            showlegend=True
-                        ))
-                        
-                        fig_anomaly.update_layout(
-                            title=f'Multi-Method Anomaly Detection [{resample_label}]',
-                            xaxis_title='Date',
-                            yaxis_title=yaxis_label,
-                            plot_bgcolor='white',
-                            paper_bgcolor='white',
-                            height=500, width=1100,
-                            xaxis=dict(
-                                title_font=dict(size=18, family='Arial', color='black', weight='bold'),
-                                tickfont=dict(size=15, family='Arial', color='black', weight='bold'),
-                                showgrid=True,
-                                gridwidth=1,
-                                gridcolor='rgba(128, 128, 128, 0.3)'
-                            ),
-                            yaxis=dict(
-                                title_font=dict(size=18, family='Arial', color='black', weight='bold'),
-                                tickfont=dict(size=15, family='Arial', color='black', weight='bold'),
-                                showgrid=True,
-                                gridwidth=1,
-                                gridcolor='rgba(128, 128, 128, 0.3)'
-                            ),
-                            legend=dict(
-                                x=1.02, y=1, xanchor='left', yanchor='top',
-                                bgcolor='rgba(255, 255, 255, 0.9)',
-                                bordercolor='rgba(0, 0, 0, 0.2)', borderwidth=1
-                            ),
-                            margin=dict(r=200)
-                        )
-                        
-                        basic_plots.append(dcc.Graph(figure=fig_anomaly, style={'backgroundColor': 'white'}))
-                        
-                        # Determine which methods are visible by default (sync with legend)
-                        # Default to showing Z-Score (primary) and other high-confidence methods
-                        selected_methods = ['Z-Score']  # Always include primary method
-                        
-                        # Add other methods that detected significant anomalies
-                        for method_name, method_results in anomaly_results.items():
-                            if method_name != 'Z-Score' and np.sum(method_results) > 0:
-                                selected_methods.append(method_name)
-                        
-                        # Create combined anomaly mask for selected methods
-                        combined_anomalies = np.zeros(len(y), dtype=bool)
-                        for method in selected_methods:
-                            if method in anomaly_results:
-                                combined_anomalies = combined_anomalies | anomaly_results[method]
-                        
-                        anomaly_indices = np.where(combined_anomalies)[0]
-                        
-                        if len(anomaly_indices) > 0:
-                            anomaly_details = []
-                            for idx in anomaly_indices:
-                                # Determine which methods flagged this point (only from selected methods)
-                                flagged_methods = []
-                                for method_name in selected_methods:
-                                    if method_name in anomaly_results and anomaly_results[method_name][idx]:
-                                        flagged_methods.append(method_name)
-                                
-                                # Skip if not flagged by any selected method
-                                if not flagged_methods:
-                                    continue
-                                
-                                # Interpretation based on value
-                                val = y[idx]
-                                if val > np.percentile(y, 75):
-                                    interpretation = "Extremely High Water Level"
-                                elif val < np.percentile(y, 25):
-                                    interpretation = "Extremely Low Water Level - Drought Indicator"
-                                elif val > np.mean(y):
-                                    interpretation = "Above Normal Water Level"
-                                else:
-                                    interpretation = "Below Normal Water Level"
-                                
-                                # Get primary score (Z-score if available, otherwise first available)
-                                primary_score = ""
-                                if 'Z-Score' in selected_methods and anomaly_results['Z-Score'][idx]:
-                                    primary_score = f"{z_scores[idx]:.2f}"
-                                elif 'IQR' in selected_methods and anomaly_results['IQR'][idx]:
-                                    primary_score = "IQR Outlier"
-                                elif flagged_methods:
-                                    primary_score = flagged_methods[0]
-                                
-                                # Format date properly
-                                if hasattr(x[idx], 'strftime'):
-                                    date_str = x[idx].strftime('%Y-%m-%d %H:%M')
-                                else:
-                                    date_str = str(pd.to_datetime(x[idx]).strftime('%Y-%m-%d %H:%M'))
-                                
-                                anomaly_details.append({
-                                    'Date': date_str,
-                                    f'{yaxis_label}': f"{val:.3f}",
-                                    'Primary Score': primary_score,
-                                    'Detected By': ', '.join(flagged_methods),
-                                    'Method Count': len(flagged_methods),
-                                    'Interpretation': interpretation
-                                })
-                   
-                    else:
-                        # Even if Z-Score found nothing, check if other methods found anomalies
-                        other_methods_found = False
-                        for method_name, method_results in anomaly_results.items():
-                            if method_name != 'Z-Score' and np.sum(method_results) > 0:
-                                other_methods_found = True
-                                break
-                        
-                        if other_methods_found:
-                            basic_plots.append(html.P(
-                                "No Z-Score anomalies detected (threshold: 2.0σ), but other methods detected anomalies. Use plot legend to explore alternative methods.", 
-                                style={'textAlign': 'center', 'color': '#666', 'fontStyle': 'italic', 'padding': '20px'}
-                            ))
-                        else:
-                            basic_plots.append(html.P(
-                                "No significant anomalies detected by any method.", 
-                                style={'textAlign': 'center', 'color': '#666', 'fontStyle': 'italic', 'padding': '20px'}
-                            ))
-                        
-                except Exception as e:
-                    pass  # Skip anomaly detection if error
+                # Anomaly detection removed from Wavelet — use menu "Anomaly Detection"
             
             return html.Div([
                 html.Div(basic_plots, style={'display': 'flex', 'flexDirection': 'column', 'alignItems': 'center'})
@@ -2510,8 +2210,8 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
                             html.Ul([
                                 html.Li("Identify drought events based on percentile thresholds"),
                                 html.Li("Detect flood/high water events automatically"),
-                                html.Li("Find anomalous behaviour and outliers"),
-                                html.Li("Analyse recharge and discharge patterns")
+                                html.Li("Analyse recharge and discharge patterns"),
+                                html.Li("For outliers/anomalies use the standalone Anomaly Detection tool")
                             ], style={'fontSize': '14px', 'lineHeight': '1.6', 'color': '#4a5568'})
                         ], style={
                             'padding': '20px',
@@ -2723,7 +2423,6 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
                                 options=[
                                     {'label': 'Drought Events', 'value': 'drought_events'},
                                     {'label': 'Flood/High Water Events', 'value': 'flood_events'},
-                                    {'label': 'Anomaly Detection', 'value': 'anomaly_detection'},
                                     {'label': 'Recharge/Discharge Events', 'value': 'recharge_events'},
                                 ],
                                 value=[],

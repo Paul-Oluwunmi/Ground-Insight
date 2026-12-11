@@ -7,6 +7,7 @@ import logging
 import polars as pl
 import pandas as pd
 import numpy as np
+from .utils import polars_to_pandas
 
 
 def load_rainfall_data(rainfall_file_path):
@@ -54,7 +55,7 @@ def load_rainfall_data(rainfall_file_path):
         # Handle "From X to Y" format
         if not datetime_parsed:
             try:
-                rain_data_pd = rain_data.to_pandas()
+                rain_data_pd = polars_to_pandas(rain_data)
                 logging.info(f"Initial rainfall data from polars: {len(rain_data_pd)} rows")
                 
                 def extract_start_date(date_str):
@@ -110,7 +111,7 @@ def load_rainfall_data(rainfall_file_path):
             raise ValueError("Unable to parse datetime column in rainfall data")
         
         rain_data = rain_data.with_columns([pl.col("mm_Rain").cast(pl.Float64, strict=False)])
-        rain_data_pd = rain_data.to_pandas()
+        rain_data_pd = polars_to_pandas(rain_data)
         rain_data_pd['DateTime'] = pd.to_datetime(rain_data_pd['DateTime'])
         rain_data_pd = rain_data_pd.dropna(subset=['DateTime'])
         rain_data_pd = rain_data_pd.sort_values('DateTime')

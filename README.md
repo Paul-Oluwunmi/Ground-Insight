@@ -1,6 +1,6 @@
 # Ground Insight
 
-A Python toolkit for groundwater level analysis, rainfall relationships, and interactive visualisation.
+A Python toolkit for groundwater level analysis, rainfall relationships, drought indices, forecasting, and interactive visualisation.
 
 ## Overview
 
@@ -8,11 +8,15 @@ Ground Insight provides a modular framework for:
 
 - **Data loading** — indexed, long, and wide CSV formats; single file, multi-file folder, and large multi-file datasets
 - **Trend analysis** — Mann-Kendall (original and seasonal), hydrological year statistics, time evolution
-- **Statistical hypothesis testing** — independent t-tests comparing wells and time periods (p-values, effect size, significance)
+- **Statistical analysis** — well/time comparison (t-tests, effect size); multivariate tools (Pearson/Spearman/partial correlation, OLS, PCA, feature selection); rainfall–groundwater lag / cross-correlation response
 - **Monthly statistics** — seasonal boxplot summaries of groundwater levels by month and year, with customisable percentiles
 - **Extreme value analysis** — Block Maxima (GEV) and Peaks Over Threshold (GPD); stationary and non-stationary models; seasonal and drought/flood modes; a complete Bayesian MCMC workflow (priors → `emcee` sampling → convergence diagnostics → posterior predictive checks → credible intervals on return levels)
 - **Wavelet analysis** — CWT, DWT, and SWT; wavelet coherence, cross-wavelet and partial coherence; phase analysis; optional confounder adjustment (rainfall, pumping, tide); groundwater–rainfall comparison *(ongoing development)*
-- **Interactive dashboards** — Dash and Plotly visualisations
+- **Drought indices** — SPI / RAI / MRAI (rainfall) and SGI (groundwater) via the [`spei`](https://pypi.org/project/spei/) package; SPI distribution choice; drought-event table and monthly heatmap; colour-coded severity bands and NZ season overlays; works with or without rainfall (SGI always available; rainfall indices need `mm_Rain`)
+- **Groundwater forecasting** — persistence and seasonal-naive baselines, AR(1) with optional rainfall, Random Forest; hold-out verification (MAE, RMSE, bias, NSE, KGE); residual prediction intervals; CRPS / Brier / reliability diagrams / lead-time skill vs baselines; rolling-origin backtest; model comparison table; CSV/JSON export; NZ season overlays
+- **Environmental data processing** — NetCDF via xarray/netCDF4 (GRIB optional via cfgrib); coordinate detection; temporal resample/alignment; explicit unit conversion; nearest/linear point extraction into Ground-Insight wide tables
+- **Anomaly detection** — pick upper/lower threshold methods (Z-Score ±2σ with red bands, Modified Z-Score), Rate-of-Change jumps, and Pettitt change-point; each flag gets an UPPER/LOWER/JUMP badge; pick points via checklist or plot box-select
+- **Interactive dashboards** — Dash and Plotly visualisations with a shared suite look (Arial, `#2c3e50` text, `#3498db` accent) from `src/utils/dashboard_styles.py`; local `styles.py` files re-export those tokens instead of defining a second theme
 
 ## Requirements
 
@@ -93,7 +97,7 @@ data, well_columns, mapping_dict, quality_dfs = main_unified(
 )
 ```
 
-Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, batch Mann-Kendall, and more).
+Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, drought indices, groundwater forecasting, batch Mann-Kendall, and more).
 
 ## Project layout
 
@@ -101,11 +105,21 @@ Once the data have loaded, choose from the interactive menu (static plots, Julia
 Ground_Insight/
 ├── src/
 │   ├── data_loading/              # Loaders, format detection, unit conversion
+│   ├── environmental_data/        # NetCDF/GRIB → xarray; point extract + Dash UI
+│   ├── verification/              # reusable CRPS / Brier / reliability / skill
+│   ├── multivariate/              # reusable correlation / regression / PCA
+│   ├── hydrology/                 # rainfall–GW lag / response helpers
+│   ├── changepoint/               # Pettitt / CUSUM regime-shift detectors
+│   ├── sampling/                  # bootstrap / block-bootstrap helpers
+│   ├── session/                   # in-memory workspace (Env → analysis handoff)
 │   ├── plotting/
 │   │   ├── mann_kendall/          # Trend analysis and batch exports
 │   │   ├── extreme_value_analysis/    # Block Maxima (GEV)
 │   │   ├── extreme_value_analysis_pot/  # Peaks Over Threshold (GPD)
 │   │   ├── wavelet_analysis/      # Wavelet dashboards
+│   │   ├── drought_indices/       # SPI / SGI / RAI modular drought package (spei)
+│   │   ├── forecasting/           # modular groundwater forecast + verification
+│   │   ├── anomaly_detection/     # standalone outlier / change detection
 │   │   ├── statistics/            # Monthly statistics
 │   │   ├── statistical_tests/
 │   │   ├── julian_plot/
@@ -113,6 +127,7 @@ Ground_Insight/
 │   │   ├── static_plots/
 │   │   ├── subplot/
 │   │   └── Batch_Mann_Kendall.py
+│   ├── utils/                     # Shared helpers (Dash suite styles, NZ seasons)
 │   ├── main.py                    # main_unified() and visualisation menu
 │   └── install_packages.py
 ├── large_dataset/                 # Local only (not in repo); large long-format CSVs
@@ -154,9 +169,13 @@ from src.plotting.Batch_Mann_Kendall import (
 )
 ```
 
-### Statistical hypothesis testing (`src/plotting/statistical_tests/`)
+### Statistical analysis (`src/plotting/statistical_tests/`)
 
-Interactive comparison of groundwater levels across wells and time periods using independent t-tests, with p-values, t-statistics, Cohen's d effect size, and significance at α = 0.05.
+Three tabs in one tool (menu stays at 14):
+
+- **Well comparison** — independent t-tests across wells/time periods (p-values, t, Cohen’s d, α = 0.05)
+- **Multivariate analysis** — Pearson / Spearman / partial correlation, OLS multiple regression, PCA, correlation ranking and forward adj-R² feature selection (`src/multivariate`, reusable). Uses the existing `DateTime` + well (+ optional `mm_Rain`) schema
+- **Rainfall–GW response** — lag cross-correlation and cumulative-rainfall association vs `mm_Rain` (`src/hydrology`)
 
 ```python
 from src.plotting.statistical_tests import run_statistical_analysis
@@ -164,7 +183,11 @@ from src.plotting.statistical_tests import run_statistical_analysis
 run_statistical_analysis(data, well_columns)
 ```
 
-**Interactive controls:** Use the slider to set how many series to compare (1–12). For each series, choose a well, year, and month from the dropdowns, then click Generate Statistical Comparison. The plot updates with boxplots and pairwise annotations (mean difference, t, Cohen’s d, significance).
+**Interactive controls (comparison):** Use the slider to set how many series to compare (1–12). For each series, choose a well, year, and month, then click Generate Statistical Comparison.
+
+**Interactive controls (multivariate):** Select ≥2 variables (wells ± `mm_Rain`), choose a target well and correlation method, then click Run Multivariate Analysis.
+
+**Interactive controls (response):** Choose a well and max lag (days), then click Run Rainfall–GW Response (needs `mm_Rain`).
 
 ![Statistical comparison of groundwater levels across three wells in March 2019.](docs/images/hypothesis_test_comparison.png)
 
@@ -257,6 +280,76 @@ A worked example on hourly groundwater levels from a coastal monitoring well (Ma
 
 Together the three views show that the well responds to **semi-diurnal ocean tidal loading** (~12.4 h, M2/S2), with the response amplitude **modulated on the ~14.8-day spring–neap cycle** — strongest at spring tides, weakest at neaps.
 
+### Drought indices (`src/plotting/drought_indices/`)
+
+Interactive drought dashboard built on the [`spei`](https://pypi.org/project/spei/) package, with the same teaching-style colour guides used elsewhere in Ground Insight.
+
+- **SPI** — Standardized Precipitation Index from merged rainfall (`mm_Rain`); choose Gamma / Pearson-III / Fisk / lognormal; reference-period fit (full / first 30 / last 30 years)
+- **RAI / MRAI** — Rainfall Anomaly Index and Modified RAI (rainfall only)
+- **SGI** — Standardized Groundwater Index from a selected well (works with or without rainfall); same reference-period options
+- Timescales: 1 / 3 / 6 / 12 months
+- Monthly year×month heatmap and drought-event table (duration, intensity, severity, class, recovery; gaps break events)
+- Severity colour bands, NZ season overlays, and a plain-language interpretation guide
+- **SPEI not enabled** yet (needs evaporation/PET data, which Ground Insight does not currently load)
+
+```python
+from src.plotting.drought_indices import run_drought_indices
+
+run_drought_indices(data, well_columns)  # Dash app on port 8058
+```
+
+**Interactive controls:** Choose SGI, SPI, RAI, or MRAI; well (for SGI); timescale; SPI distribution (SPI only); and whether to show NZ seasons, then click Compute Drought Index. If rainfall was not loaded, rainfall indices are disabled and SGI remains available.
+
+### Groundwater forecasting (`src/plotting/forecasting/`)
+
+Interactive forecasting and verification for groundwater levels, using the same loaded wide table as the other tools.
+
+- **Models:** persistence, seasonal-naive, AR(1) ± rainfall, SARIMAX-style seasonal ARX, Random Forest (recursive), gradient boosting (recursive + direct multistep)
+- **Point verification:** time-ordered hold-out with MAE, RMSE, bias, NSE, and KGE (unchanged)
+- **Prediction intervals:** lead-time residual quantiles (~80% nominal) from rolling-origin folds, plus empirical coverage on the latest hold-out
+- **Probabilistic verification** (`src/verification`, reusable): fair ensemble CRPS from residual ensembles (Gaussian fallback), Brier score for low-level/drought events (train 20th percentile), reliability diagrams with per-bin counts, lead-time RMSE/skill vs persistence and seasonal-naive — ensembles use earlier folds only (no future leakage)
+- **Export:** verification CSV and figure JSON from the forecasting dashboard
+- **Rolling-origin backtest:** repeat hold-outs at several origins (AR or RF) and report mean skill
+- **Random Forest:** lag-1 rainfall features (issue-time valid) and feature-importance table
+- **Compare all models** on the same hold-out, ranked by RMSE (also shows CRPS/Brier)
+- NZ season overlays and a colour-coded forecasting guide for non-specialist users
+- Works with or without rainfall (rainfall only enriches the AR model when `mm_Rain` is present)
+
+```python
+from src.plotting.forecasting import run_forecasting
+
+run_forecasting(data, well_columns)  # Dash app on port 8059
+```
+
+**Interactive controls:** Select well, model (Compare all models, or Rolling-origin backtest), forecast horizon, rainfall use (when available), and season overlays, then click Run Forecast. The plot shows recent observations, hold-out observed vs predicted, a forward forecast with residual interval, and (for rolling-origin) a fold-metrics table.
+
+### Environmental data processing (`src/environmental_data/`)
+
+Bring weather / ocean / climate grids into Ground-Insight without inventing a second data model.
+
+- **Open** NetCDF with xarray + netCDF4 (GRIB via cfgrib when installed)
+- **Inspect** variables, dims, units and detected time/lat/lon/level coordinates
+- **Extract** point series (nearest / linear / IDW), bounding-box spatial mean, or multi-point wide tables
+- **Coordinates:** automatic longitude convention alignment (0–360 ↔ ±180); optional NZTM↔WGS84 via `pyproj`
+- **Resample** (e.g. daily mean/sum) and apply **registered** unit conversions only
+- **Output** `DateTime` + named column — same wide layout as groundwater CSVs
+- **Session handoff:** publish an extract into the in-memory workspace as `mm_Rain` (or keep the column name); Forecasting, Drought Indices, Anomaly Detection and Statistical Analysis then reuse that table without re-exporting CSV
+- Library helpers: `open_environmental_dataset`, `extract_point_timeseries`, `extract_bbox_timeseries`, `extract_multipoint_timeseries`, `merge_extracted_with_wells`; session helpers in `src.session`
+
+```python
+from src.environmental_data import (
+    open_environmental_dataset,
+    extract_point_timeseries,
+    run_environmental_data,
+)
+
+ds = open_environmental_dataset(r"C:\data\era5.nc")
+frame = extract_point_timeseries(ds, variable="tp", lat=-45.0, lon=170.0, method="nearest")
+run_environmental_data()  # Dash app on port 8060
+```
+
+GRIB is optional: `pip install cfgrib` plus a working **eccodes** system library. If GRIB open fails, convert to NetCDF externally or use NetCDF products.
+
 ## Visualisation menu
 
 When you run `main_unified()`, you can select:
@@ -266,13 +359,18 @@ When you run `main_unified()`, you can select:
 3. Subplots  
 4. Overlay  
 5. Monthly statistics  
-6. Statistical hypothesis testing  
-7. Extreme value analysis (Block Maxima)  
-8. Extreme value analysis (POT)  
-9. Wavelet analysis  
-10. Batch Mann-Kendall  
-11. All  
-12. Exit  
+6. Statistical Analysis (comparison + multivariate + rainfall–GW response)
+7. Anomaly Detection (outliers + sampling freq + Pettitt/CUSUM + bootstrap)
+8. Extreme value analysis (Block Maxima)
+9. Extreme value analysis (POT)
+10. Wavelet analysis
+11. Batch Mann-Kendall
+12. Drought Indices (SPI / SGI / RAI)
+13. Groundwater Forecasting
+14. Environmental Data Processing (NetCDF / GRIB)
+15. Exit
+
+One tool runs per `main_unified()` call. To open another tool, run the notebook cell / entry point again.
 
 ## Data on GitHub
 
@@ -310,4 +408,4 @@ Questions and feedback: open a [GitHub Issue](https://github.com/Paul-Oluwunmi/G
 
 ## Acknowledgements
 
-Built with Dash, Plotly, PyWavelets, emcee, pandas, polars, SciPy, statsmodels, and pymannkendall.
+Built with Dash, Plotly, PyWavelets, emcee, pandas, polars, PyArrow, SciPy, statsmodels, scikit-learn, pymannkendall, and spei.

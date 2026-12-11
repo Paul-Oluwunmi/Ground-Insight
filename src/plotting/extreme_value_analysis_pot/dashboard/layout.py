@@ -7,6 +7,8 @@ Dash layout for the POT analysis dashboard.
 
 from dash import dcc, html, dash_table
 
+from src.utils.dashboard_styles import styles as suite_styles
+
 from ..constants import COLORS
 
 
@@ -27,17 +29,8 @@ def create_layout(location_columns):
     return html.Div([
         # Header 
         html.Div([
-            html.H1("Extreme Value Analysis Dashboard", 
-                style={
-                    'textAlign': 'center', 
-                    'color': '#2c3e50',
-                    'fontSize': '40px',
-                    'fontWeight': 'bold',
-                    'margin': '0',
-                    'padding': '30px 0',
-                    'fontFamily': 'Arial, sans-serif',
-                    'backgroundColor': 'white'  
-                })
+            html.H1("Extreme Value Analysis Dashboard",
+                style=suite_styles["title"])
         ], style={
             'backgroundColor': 'white',
             'width': '100%',

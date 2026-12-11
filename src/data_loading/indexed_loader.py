@@ -6,7 +6,7 @@ import logging
 import polars as pl
 import pandas as pd
 import numpy as np
-from .utils import clean_filename, convert_units, remove_duplicates
+from .utils import clean_filename, convert_units, remove_duplicates, polars_to_pandas
 
 
 def load_indexed_format(file_path, convert_mm_to_m=False, remove_duplicates_flag=False):
@@ -33,7 +33,7 @@ def load_indexed_format(file_path, convert_mm_to_m=False, remove_duplicates_flag
         if data is None or len(data) == 0:
             raise ValueError("No data loaded from file")
         
-        data_pd = data.to_pandas()
+        data_pd = polars_to_pandas(data)
         data_pd['SiteName'] = data_pd['SiteName'].astype(str).apply(clean_filename)
         
         try:

@@ -47,21 +47,16 @@ def init_eva_dashboard(data, well_columns):
         initial_resample_options = get_resample_options(default_period, initial_data_type)
         initial_resample = '10T' if initial_data_type == 'rain' else '15T'
 
-        # Create Dash app
-        app = Dash(__name__, suppress_callback_exceptions=True, update_title=None)
-        server = app.server
-        server.config['PROPAGATE_EXCEPTIONS'] = False
+        from src.utils.dashboard_styles import create_dash_app, styles as suite_styles
+
+        app = create_dash_app(__name__)
 
         # Create app layout
         app.layout = html.Div([
             # Header
             html.H1(
                 'Extreme Value Analysis Dashboard',
-                style={
-                    'textAlign': 'center',
-                    'color': COLORS['text'],
-                    'padding': '20px'
-                }
+                style=suite_styles['title'],
             ),
             
             # Guide Section
@@ -645,11 +640,7 @@ def init_eva_dashboard(data, well_columns):
                 'boxShadow': f'0 4px 8px {COLORS["shadow"]}',
                 'border': f'1px solid {COLORS["secondary"]}'
             })
-        ], style={
-            'backgroundColor': COLORS['light'],
-            'minHeight': '100vh',
-            'padding': '20px'
-        })
+        ], style={**suite_styles['container'], 'minHeight': '100vh'})
         
         # Register callbacks
         from .callbacks import register_callbacks
