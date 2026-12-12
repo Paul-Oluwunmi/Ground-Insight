@@ -10,7 +10,7 @@ from .compute import (
     extract_drought_events,
     monthly_index_matrix,
 )
-from .constants import EVENT_MIN_DURATION_DAYS, EVENT_THRESHOLD
+from .constants import EVENT_MIN_DURATION_MONTHS, EVENT_THRESHOLD
 from .plotting import (
     create_events_table,
     create_heatmap_figure,
@@ -22,16 +22,6 @@ from .plotting import (
 def register_callbacks(app, data, well_columns):
     """Register drought-index callbacks."""
     has_rainfall = hasattr(data, "columns") and "mm_Rain" in list(data.columns)
-
-    @app.callback(
-        Output("drought-well-hint", "children"),
-        Input("drought-index-type", "value"),
-    )
-    def update_well_hint(index_type):
-        index_type = (index_type or "SGI").upper()
-        if index_type == "SGI":
-            return "SGI uses the selected well’s groundwater levels."
-        return f"{index_type} uses rainfall (mm_Rain), not the well dropdown."
 
     @app.callback(
         [
@@ -113,11 +103,11 @@ def register_callbacks(app, data, well_columns):
             events = extract_drought_events(
                 index,
                 threshold=EVENT_THRESHOLD,
-                min_duration_days=EVENT_MIN_DURATION_DAYS,
+                min_duration_months=EVENT_MIN_DURATION_MONTHS,
             )
             events_table = create_events_table(events)
             status = html.Span(
-                f"Computed {summary['index_type']} on {summary['n']} points "
+                f"Computed {summary['index_type']} on {summary['n']} months "
                 f"({summary.get('n_events_le_minus1', 0)} drought events).",
                 style={"color": "#27ae60", "fontWeight": "bold"},
             )

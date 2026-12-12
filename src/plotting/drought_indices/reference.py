@@ -11,7 +11,37 @@ import pandas as pd
 from scipy.stats import norm
 from spei.si import SI
 
-from .constants import DEFAULT_FIT_FREQ, DEFAULT_SPI_DISTRIBUTION, SPI_DISTRIBUTIONS
+from .constants import (
+    DEFAULT_FIT_FREQ,
+    DEFAULT_SPI_DISTRIBUTION,
+    MIN_SGI_PER_MONTH,
+    SPI_DISTRIBUTIONS,
+)
+
+
+class _FixedLocDist:
+    """
+    Wrap a scipy distribution so fitting uses location = 0 and only non-zero values.
+
+    This is the standard two-parameter fit for SPI (gamma, log-normal, log-logistic).
+    A free location parameter is unstable on short monthly samples and can produce
+    absurd values (|SPI| > 5). The probability of zero is handled separately.
+    """
+
+    def __init__(self, base):
+        self._base = base
+        self.name = base.name
+
+    def fit(self, data, *args, **kwargs):
+        vals = np.asarray(data, dtype=float)
+        vals = vals[vals > 0]
+        return self._base.fit(vals, *args, floc=0, **kwargs)
+
+    def __getattr__(self, item):
+        return getattr(self._base, item)
+
+
+_FIXED_LOC_DISTS = {"gamma", "fisk", "lognorm"}
 
 
 def resolve_reference_mask(
@@ -87,10 +117,14 @@ def spi_with_reference(
     """
     import scipy.stats as scs
 
+    series = series.dropna()
     mask, meta = resolve_reference_mask(
         series.index, mode, custom_start_year, custom_end_year
     )
-    dist = SPI_DISTRIBUTIONS.get((dist_name or "gamma").lower(), scs.gamma)
+    key = (dist_name or "gamma").lower()
+    dist = SPI_DISTRIBUTIONS.get(key, scs.gamma)
+    if key in _FIXED_LOC_DISTS or key not in SPI_DISTRIBUTIONS:
+        dist = _FixedLocDist(dist)
     ref_series = series.loc[mask]
 
     if mode == "full":
@@ -140,6 +174,11 @@ def spi_with_reference(
             si_full.fit_distribution()
             index = si_full.norm_ppf()
             meta["reference_apply"] = "fallback_full_fit"
+            meta["reference_warning"] = (
+                "The reference-period fit could not be applied to the full record, "
+                "so SPI was fitted on the FULL record instead of the selected "
+                "reference period."
+            )
         else:
             meta["reference_apply"] = "fit_ref_predict_full"
 
@@ -157,35 +196,46 @@ def sgi_with_reference(
     """
     SGI via normal-scores transform with an explicit reference period.
 
-    For each calendar month, ranks are defined from reference-period values
-    only; the full series is then mapped through that empirical CDF and
-    transformed with the standard normal PPF.
+    `series` holds one value per calendar month. For each calendar month, ranks
+    are defined from reference-period values only; the full series is then mapped
+    through that empirical CDF (Gringorten plotting positions) and transformed
+    with the standard normal PPF. Values outside the reference range take the
+    sample's most extreme plotting position.
     """
+    series = series.dropna()
     mask, meta = resolve_reference_mask(
         series.index, mode, custom_start_year, custom_end_year
     )
     out = pd.Series(np.nan, index=series.index, dtype=float)
 
-    # Group by month-of-year (and optionally day-of-month if fit_freq is finer).
-    # Monthly grouping matches spei fit_freq='ME' usage in this app.
     months = series.index.month
+    skipped = []
     for month in range(1, 13):
         month_mask = months == month
-        ref_vals = series.loc[mask & month_mask].dropna().values
-        all_vals = series.loc[month_mask]
-        if len(ref_vals) < 5:
+        ref_vals = series.loc[mask & month_mask].values
+        if len(ref_vals) < MIN_SGI_PER_MONTH:
+            if month_mask.any():
+                skipped.append(month)
             continue
-        # Weibull plotting positions on the reference sample
         ref_sorted = np.sort(ref_vals)
         n = len(ref_sorted)
-        for ts, val in all_vals.items():
-            if pd.isna(val):
-                continue
-            # Empirical CDF: fraction of ref ≤ val, with plotting-position ends
-            rank = int(np.searchsorted(ref_sorted, val, side="right"))
-            p = (rank - 0.44) / (n + 0.12)  # Gringorten-style
-            p = float(np.clip(p, 1e-6, 1 - 1e-6))
-            out.loc[ts] = float(norm.ppf(p))
+        vals = series.loc[month_mask].values
+        rank = np.clip(np.searchsorted(ref_sorted, vals, side="right"), 1, n)
+        p = (rank - 0.44) / (n + 0.12)
+        out.loc[month_mask] = norm.ppf(np.clip(p, 1e-6, 1 - 1e-6))
 
+    out = out.dropna()
+    if out.empty:
+        raise ValueError(
+            f"Not enough data for SGI: each calendar month needs at least "
+            f"{MIN_SGI_PER_MONTH} values in the reference period."
+        )
+    if skipped:
+        meta["reference_warning"] = (
+            "Calendar months with fewer than "
+            f"{MIN_SGI_PER_MONTH} reference values were skipped: "
+            + ", ".join(str(m) for m in skipped)
+            + "."
+        )
     meta["reference_apply"] = "empirical_nsf_ref_month"
-    return out.dropna(), meta
+    return out, meta

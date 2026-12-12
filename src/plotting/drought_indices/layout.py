@@ -1,4 +1,4 @@
-"""
+﻿"""
 Layout for Drought Indices (SPI / SGI / RAI) dashboard.
 """
 
@@ -12,9 +12,9 @@ def create_layout(well_columns, has_rainfall: bool):
     well_options = [{"label": w, "value": w} for w in well_columns]
 
     index_options = [
-        {"label": "SGI — Standardized Groundwater Index (uses well)", "value": "SGI"},
+        {"label": "SGI — Standardised Groundwater Index (uses well)", "value": "SGI"},
         {
-            "label": "SPI — Standardized Precipitation Index (uses rainfall)"
+            "label": "SPI — Standardised Precipitation Index (uses rainfall)"
             + ("" if has_rainfall else " (needs rainfall)"),
             "value": "SPI",
             "disabled": not has_rainfall,
@@ -32,6 +32,11 @@ def create_layout(well_columns, has_rainfall: bool):
             "disabled": not has_rainfall,
         },
     ]
+
+    # Single horizontal row: no wrapping, dropdowns share the width equally.
+    row_style = {**styles["selection_group"], "flexWrap": "nowrap", "gap": "12px"}
+    cell_style = {**styles["dropdown_container"], "marginRight": "0", "minWidth": "0"}
+    wide_cell_style = {**cell_style, "flex": "1.6"}
 
     rainfall_banner = html.Div(
         (
@@ -64,7 +69,7 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                     ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=wide_cell_style,
                             ),
                             html.Div(
                                 [
@@ -76,17 +81,8 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                         searchable=True,
                                     ),
-                                    html.Div(
-                                        id="drought-well-hint",
-                                        style={
-                                            "fontSize": "12px",
-                                            "color": "#7f8c8d",
-                                            "marginTop": "6px",
-                                            "fontFamily": styles["container"]["fontFamily"],
-                                        },
-                                    ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=cell_style,
                             ),
                             html.Div(
                                 [
@@ -105,7 +101,7 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                     ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=cell_style,
                             ),
                             html.Div(
                                 [
@@ -124,7 +120,7 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                     ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=cell_style,
                             ),
                             html.Div(
                                 [
@@ -152,7 +148,7 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                     ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=cell_style,
                             ),
                             html.Div(
                                 [
@@ -169,10 +165,10 @@ def create_layout(well_columns, has_rainfall: bool):
                                         clearable=False,
                                     ),
                                 ],
-                                style=styles["dropdown_container"],
+                                style=cell_style,
                             ),
                         ],
-                        style=styles["selection_group"],
+                        style=row_style,
                     ),
                     html.Div(
                         [

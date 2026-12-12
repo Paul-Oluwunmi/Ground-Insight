@@ -9,7 +9,7 @@ from dash import html
 from src.utils.dashboard_styles import COLORS
 
 from .constants import (
-    EVENT_MIN_DURATION_DAYS,
+    EVENT_MIN_DURATION_MONTHS,
     EVENT_THRESHOLD,
     EVENTS_TABLE_MAX_ROWS,
 )
@@ -35,7 +35,8 @@ def create_summary_table(summary: dict) -> html.Div:
         ("SPI distribution", summary.get("distribution", "—")),
         ("Reference period", summary.get("reference_label", "—")),
         ("Record length (years)", summary.get("record_length_years", "—")),
-        ("Points", summary.get("n")),
+        ("Months", summary.get("n")),
+        ("Months missing / excluded", summary.get("n_months_missing", "—")),
         ("Mean", f"{summary.get('mean', float('nan')):.2f}"),
         ("Min", f"{summary.get('min', float('nan')):.2f}"),
         ("Max", f"{summary.get('max', float('nan')):.2f}"),
@@ -43,7 +44,7 @@ def create_summary_table(summary: dict) -> html.Div:
         ("% ≤ −1.5 (severe+)", f"{summary.get('pct_severe_drought', float('nan')):.1f}%"),
         ("% ≤ −2.0 (extreme)", f"{summary.get('pct_extreme_drought', float('nan')):.1f}%"),
         (
-            f"Drought events (≤ {EVENT_THRESHOLD}, ≥{EVENT_MIN_DURATION_DAYS} days)",
+            f"Drought events (≤ {EVENT_THRESHOLD}, ≥ {EVENT_MIN_DURATION_MONTHS} month)",
             summary.get("n_events_le_minus1", 0),
         ),
     ]
@@ -63,6 +64,17 @@ def create_summary_table(summary: dict) -> html.Div:
             },
         )
 
+    ref_warning = None
+    if summary.get("reference_warning"):
+        ref_warning = html.P(
+            summary["reference_warning"],
+            style={
+                "color": COLORS["warning"],
+                "fontWeight": "bold",
+                "fontFamily": "Arial, sans-serif",
+            },
+        )
+
     return html.Div(
         [
             html.H4(
@@ -74,6 +86,7 @@ def create_summary_table(summary: dict) -> html.Div:
                 },
             ),
             warning if warning else html.Div(),
+            ref_warning if ref_warning else html.Div(),
             html.P(
                 [
                     "Drought frequency cue: ",
@@ -128,7 +141,7 @@ def create_events_table(events: list) -> html.Div:
         return html.Div(
             (
                 f"No drought events found at threshold ≤ {EVENT_THRESHOLD} "
-                f"lasting ≥ {EVENT_MIN_DURATION_DAYS} days."
+                f"lasting ≥ {EVENT_MIN_DURATION_MONTHS} month."
             ),
             style={
                 "color": COLORS["text_hint"],
@@ -140,12 +153,12 @@ def create_events_table(events: list) -> html.Div:
     header = [
         "Start",
         "End",
-        "Duration",
+        "Duration (months)",
         "Min",
         "Intensity",
         "Severity",
         "Class",
-        "Recovery (d)",
+        "Recovery (months)",
     ]
     cell = {
         "padding": "8px",
@@ -155,13 +168,13 @@ def create_events_table(events: list) -> html.Div:
     }
     rows = []
     for ev in events[:EVENTS_TABLE_MAX_ROWS]:
-        rec = ev.get("recovery_days")
+        rec = ev.get("recovery_months")
         rows.append(
             html.Tr(
                 [
                     html.Td(ev["start"].strftime("%Y-%m-%d"), style=cell),
                     html.Td(ev["end"].strftime("%Y-%m-%d"), style=cell),
-                    html.Td(str(ev["duration_days"]), style=cell),
+                    html.Td(str(ev["duration_months"]), style=cell),
                     html.Td(f"{ev['min_index']:.2f}", style=cell),
                     html.Td(f"{ev.get('intensity', float('nan')):.2f}", style=cell),
                     html.Td(f"{ev.get('severity', float('nan')):.1f}", style=cell),
@@ -175,7 +188,7 @@ def create_events_table(events: list) -> html.Div:
     return html.Div(
         [
             html.H4(
-                f"Drought events (≤ {EVENT_THRESHOLD}, ≥ {EVENT_MIN_DURATION_DAYS} days)",
+                f"Drought events (≤ {EVENT_THRESHOLD}, ≥ {EVENT_MIN_DURATION_MONTHS} month)",
                 style={"color": COLORS["text"], "fontFamily": "Arial, sans-serif"},
             ),
             html.P(

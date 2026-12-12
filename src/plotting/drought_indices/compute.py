@@ -8,12 +8,12 @@ from typing import Dict, Optional, Tuple
 
 import pandas as pd
 
-from .constants import SPI_DISTRIBUTIONS, TIMESCALE_DAYS
+from .constants import SPI_DISTRIBUTIONS, TIMESCALE_MONTHS
 from .events import extract_drought_events, monthly_index_matrix, summarise_index
 from .indices import compute_rai, compute_sgi, compute_spi
 
 __all__ = [
-    "TIMESCALE_DAYS",
+    "TIMESCALE_MONTHS",
     "SPI_DISTRIBUTIONS",
     "compute_sgi",
     "compute_spi",

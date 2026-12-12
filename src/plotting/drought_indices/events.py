@@ -1,5 +1,5 @@
 """
-Drought-event detection and monthly aggregation helpers.
+Drought-event detection and monthly aggregation helpers (monthly index values).
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from .constants import EVENT_MIN_DURATION_DAYS, EVENT_THRESHOLD
+from .constants import EVENT_MIN_DURATION_MONTHS, EVENT_THRESHOLD
 
 
 def severity_class(min_index: float) -> str:
@@ -26,103 +26,74 @@ def severity_class(min_index: float) -> str:
 def extract_drought_events(
     index: pd.Series,
     threshold: float = EVENT_THRESHOLD,
-    min_duration_days: int = EVENT_MIN_DURATION_DAYS,
+    min_duration_months: int = EVENT_MIN_DURATION_MONTHS,
 ) -> List[Dict]:
     """
-    Find contiguous runs where the index is at or below `threshold`.
+    Find runs of consecutive calendar months with index at or below `threshold`.
 
-    Default: index ≤ −1.0 for at least 7 days.
+    Default: index ≤ −1.0 for at least 1 month. A missing month breaks an event
+    (drought cannot be confirmed across a gap).
 
     Each event reports:
-    - duration_days
+    - start / end (first day of first month, last day of last month)
+    - duration_months and duration_days
     - min_index / mean_index
     - intensity = |min_index| (peak deficit magnitude)
-    - severity = sum of (threshold − index) over days below threshold (deficit area)
+    - severity = sum of (threshold − index) over months below threshold
     - severity_class from min_index (moderate / severe / extreme)
-    - recovery_days = days from event end until index first returns to ≥ 0
-      (NaN if recovery not observed in the series)
+    - recovery_months = months from event end until the index first returns to ≥ 0
+      (None if recovery is not observed or a data gap comes first)
     """
-    # Keep calendar gaps explicit: reindex to daily so missing days break events
-    # instead of silently joining across holes.
     clean = index.dropna().sort_index()
     if clean.empty:
         return []
-    full = clean.asfreq("D")
-    below = full <= threshold
+    monthly = clean.groupby(clean.index.to_period("M")).mean()
+    full = monthly.reindex(pd.period_range(monthly.index.min(), monthly.index.max(), freq="M"))
 
     events: List[Dict] = []
-    in_event = False
-    start = None
-    for ts, is_dry in below.items():
-        # Treat missing index days as event breaks (cannot confirm drought).
-        if pd.isna(full.loc[ts]):
-            if in_event and start is not None:
-                end = ts - pd.Timedelta(days=1)
-                _maybe_append_event(events, clean, full, start, end, threshold, min_duration_days)
-                in_event = False
-                start = None
-            continue
-
-        if bool(is_dry) and not in_event:
-            in_event = True
-            start = ts
-        elif (not bool(is_dry)) and in_event:
-            end = ts - pd.Timedelta(days=1)
-            _maybe_append_event(events, clean, full, start, end, threshold, min_duration_days)
-            in_event = False
-            start = None
-
-    if in_event and start is not None:
-        end = full.index[-1]
-        while end >= start and pd.isna(full.loc[end]):
-            end = end - pd.Timedelta(days=1)
-        _maybe_append_event(events, clean, full, start, end, threshold, min_duration_days)
-
-    # Recovery after each confirmed event
-    for ev in events:
-        ev["recovery_days"] = _recovery_days(full, ev["end"])
+    periods = list(full.index)
+    values = full.values
+    i = 0
+    n = len(values)
+    while i < n:
+        if not np.isnan(values[i]) and values[i] <= threshold:
+            j = i
+            while j + 1 < n and not np.isnan(values[j + 1]) and values[j + 1] <= threshold:
+                j += 1
+            duration = j - i + 1
+            if duration >= min_duration_months:
+                window = values[i : j + 1]
+                start = periods[i].start_time
+                end = periods[j].end_time.normalize()
+                min_idx = float(window.min())
+                events.append(
+                    {
+                        "start": start,
+                        "end": end,
+                        "duration_months": int(duration),
+                        "duration_days": int((end - start).days + 1),
+                        "min_index": min_idx,
+                        "mean_index": float(window.mean()),
+                        "intensity": float(abs(min_idx)),
+                        "severity": float((threshold - window).clip(min=0.0).sum()),
+                        "severity_class": severity_class(min_idx),
+                        "recovery_months": _recovery_months(values, j),
+                    }
+                )
+            i = j + 1
+        else:
+            i += 1
     return events
 
 
-def _maybe_append_event(events, clean, full, start, end, threshold, min_duration_days):
-    if start is None or end is None or end < start:
-        return
-    duration = (end - start).days + 1
-    if duration < min_duration_days:
-        return
-    window = full.loc[start:end].dropna()
-    if window.empty:
-        return
-    min_idx = float(window.min())
-    mean_idx = float(window.mean())
-    # Severity = cumulative deficit below the event threshold
-    deficit = (threshold - window).clip(lower=0.0)
-    severity = float(deficit.sum())
-    events.append(
-        {
-            "start": start,
-            "end": end,
-            "duration_days": int(duration),
-            "min_index": min_idx,
-            "mean_index": mean_idx,
-            "intensity": float(abs(min_idx)),
-            "severity": severity,
-            "severity_class": severity_class(min_idx),
-            "recovery_days": None,  # filled later
-        }
-    )
-
-
-def _recovery_days(full: pd.Series, event_end: pd.Timestamp) -> Optional[int]:
-    """Days from event_end until index first reaches ≥ 0; None if never."""
-    after = full.loc[event_end + pd.Timedelta(days=1) :]
-    if after.empty:
-        return None
-    for ts, val in after.items():
-        if pd.isna(val):
-            continue
-        if val >= 0.0:
-            return int((ts - event_end).days)
+def _recovery_months(values: np.ndarray, event_end_pos: int) -> Optional[int]:
+    """Months after the event's last month until the index first reaches ≥ 0."""
+    for k in range(event_end_pos + 1, len(values)):
+        v = values[k]
+        if np.isnan(v):
+            return None
+        if v >= 0.0:
+            return int(k - event_end_pos)
     return None
 
 
@@ -169,7 +140,7 @@ def summarise_index(
             extract_drought_events(
                 clean,
                 threshold=EVENT_THRESHOLD,
-                min_duration_days=EVENT_MIN_DURATION_DAYS,
+                min_duration_months=EVENT_MIN_DURATION_MONTHS,
             )
         ),
     }

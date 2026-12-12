@@ -67,7 +67,7 @@ def create_drought_guide(has_rainfall: bool):
                                 [
                                     _cell("SPI"),
                                     _cell(
-                                        "Standardized Precipitation Index from rainfall "
+                                        "Standardised Precipitation Index from rainfall "
                                         "(mm_Rain). Well dropdown is not used."
                                     ),
                                     _cell(
@@ -80,7 +80,7 @@ def create_drought_guide(has_rainfall: bool):
                                 [
                                     _cell("SGI", bg=COLORS["light"]),
                                     _cell(
-                                        "Standardized Groundwater Index from the selected well’s "
+                                        "Standardised Groundwater Index from the selected well’s "
                                         "groundwater levels.",
                                         bg=COLORS["light"],
                                     ),
@@ -153,12 +153,18 @@ def create_drought_guide(has_rainfall: bool):
                                 [
                                     _cell("Timescale"),
                                     _cell(
-                                        "1 / 3 / 6 / 12 months — length of the rolling window "
-                                        "before standardising."
+                                        "Data are first turned into one value per calendar month "
+                                        "(rainfall = monthly total, well = monthly mean). The "
+                                        "timescale (1 / 3 / 6 / 12) is how many consecutive months "
+                                        "are combined: rainfall is summed, groundwater is averaged. "
+                                        "It does not resample the data."
                                     ),
                                     _cell(
-                                        "Short timescales react quickly; long timescales show "
-                                        "lingering drought."
+                                        "The plot has one point per month (stamped at month end). "
+                                        "A 3-month index shows that month plus the two before it. "
+                                        "Months with too little data are left out, never counted "
+                                        "as zero rainfall. Short timescales react quickly; long "
+                                        "timescales show lingering drought."
                                     ),
                                 ]
                             ),
@@ -213,13 +219,13 @@ def create_drought_guide(has_rainfall: bool):
                                     _cell("Heatmap + events"),
                                     _cell(
                                         "Monthly year×month heatmap and drought runs "
-                                        "(index ≤ −1 for at least 7 days), with intensity, "
-                                        "severity, class and recovery days."
+                                        "(runs of months with index ≤ −1), with intensity, "
+                                        "severity, class and recovery months."
                                     ),
                                     _cell(
                                         "Intensity = |min index|; severity = cumulative deficit "
-                                        "below −1; recovery = days until index returns to ≥ 0. "
-                                        "Missing days break events instead of joining them."
+                                        "below −1; recovery = months until index returns to ≥ 0. "
+                                        "Missing months break events instead of joining them."
                                     ),
                                 ]
                             ),

@@ -4,7 +4,7 @@ Drought Indices module (SPI / SGI / RAI / MRAI) for Ground-Insight.
 Package layout
 --------------
 constants.py   — thresholds, timescales, SPI distributions
-data_prep.py   — pandas conversion, daily rainfall/level series
+data_prep.py   — pandas conversion, monthly rainfall/level series
 indices.py     — SPI / SGI / RAI / MRAI computation
 events.py      — drought-event detection and monthly matrix
 compute.py     — dispatcher facade used by callbacks

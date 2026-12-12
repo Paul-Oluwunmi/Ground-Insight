@@ -284,10 +284,10 @@ Together the three views show that the well responds to **semi-diurnal ocean tid
 
 Interactive drought dashboard built on the [`spei`](https://pypi.org/project/spei/) package, with the same teaching-style colour guides used elsewhere in Ground Insight.
 
-- **SPI** — Standardized Precipitation Index from merged rainfall (`mm_Rain`); choose Gamma / Pearson-III / Fisk / lognormal; reference-period fit (full / first 30 / last 30 years)
+- **SPI** — Standardised Precipitation Index from merged rainfall (`mm_Rain`); choose Gamma / Pearson-III / Fisk / lognormal; reference-period fit (full / first 30 / last 30 years)
 - **RAI / MRAI** — Rainfall Anomaly Index and Modified RAI (rainfall only)
-- **SGI** — Standardized Groundwater Index from a selected well (works with or without rainfall); same reference-period options
-- Timescales: 1 / 3 / 6 / 12 months
+- **SGI** — Standardised Groundwater Index from a selected well (works with or without rainfall); same reference-period options
+- Timescales: 1 / 3 / 6 / 12 months. All indices are computed on **monthly** values (rainfall totals / mean well level); months with too little data are left missing, never counted as zero rainfall. Gamma, log-normal and log-logistic SPI fits use location = 0 (standard two-parameter fit)
 - Monthly year×month heatmap and drought-event table (duration, intensity, severity, class, recovery; gaps break events)
 - Severity colour bands, NZ season overlays, and a plain-language interpretation guide
 - **SPEI not enabled** yet (needs evaporation/PET data, which Ground Insight does not currently load)

@@ -11,7 +11,11 @@ import pandas as pd
 
 from src.data_loading.utils import polars_to_pandas
 
-from .constants import DEFAULT_RAINFALL_COLUMN
+from .constants import (
+    DEFAULT_RAINFALL_COLUMN,
+    MIN_MONTH_COVERAGE_GW,
+    MIN_MONTH_COVERAGE_RAIN,
+)
 
 
 @contextmanager
@@ -43,8 +47,36 @@ def to_pandas_frame(data) -> pd.DataFrame:
     return df.dropna(subset=["DateTime"]).sort_values("DateTime")
 
 
-def daily_series(df: pd.DataFrame, column: str, how: str = "mean") -> pd.Series:
-    """Resample a column to a daily Series indexed by date."""
+def _monthly_from_daily(
+    daily: pd.Series, how: str, min_coverage: float
+) -> pd.Series:
+    """
+    Aggregate a daily series (NaN = no data) to calendar months.
+
+    A month is kept only if at least `min_coverage` of its days have data;
+    otherwise it is NaN (never zero). For sums, partially observed months are
+    scaled up to the full month length. Index = month end.
+    """
+    obs = daily.notna().groupby(daily.index.to_period("M")).sum()
+    if how == "sum":
+        agg = daily.groupby(daily.index.to_period("M")).sum(min_count=1)
+    else:
+        agg = daily.groupby(daily.index.to_period("M")).mean()
+    dim = pd.Series(obs.index.days_in_month, index=obs.index)
+    coverage = obs / dim
+    if how == "sum":
+        agg = agg * (dim / obs.where(obs > 0))
+    agg = agg.where(coverage >= min_coverage)
+    full = pd.period_range(agg.index.min(), agg.index.max(), freq="M")
+    agg = agg.reindex(full)
+    agg.index = agg.index.to_timestamp(how="end").normalize()
+    return agg.astype(float)
+
+
+def groundwater_monthly(
+    df: pd.DataFrame, column: str, min_coverage: float = MIN_MONTH_COVERAGE_GW
+) -> pd.Series:
+    """Monthly mean groundwater level (months with too little data -> NaN)."""
     s = (
         df[["DateTime", column]]
         .dropna(subset=[column])
@@ -53,20 +85,22 @@ def daily_series(df: pd.DataFrame, column: str, how: str = "mean") -> pd.Series:
     )
     if s.empty:
         raise ValueError(f"No valid values for column '{column}'")
-    if how == "sum":
-        daily = s.resample("D").sum(min_count=1).fillna(0.0)
-    else:
-        daily = s.resample("D").mean().dropna()
-    if daily.empty:
-        raise ValueError(f"Could not build a daily series for '{column}'")
-    return daily
+    daily = s.resample("D").mean()
+    monthly = _monthly_from_daily(daily, "mean", min_coverage)
+    if monthly.notna().sum() == 0:
+        raise ValueError(f"Could not build a monthly series for '{column}'")
+    return monthly
 
 
-def rainfall_daily(
+def rainfall_monthly(
     df: pd.DataFrame,
     rainfall_column: str = DEFAULT_RAINFALL_COLUMN,
+    min_coverage: float = MIN_MONTH_COVERAGE_RAIN,
 ) -> pd.Series:
-    """Daily rainfall totals (mm). Missing days become 0 after resampling."""
+    """
+    Monthly rainfall totals (mm). Days without data are NOT treated as zero:
+    months with too little coverage become NaN.
+    """
     if rainfall_column not in df.columns:
         raise ValueError(
             f"Rainfall column '{rainfall_column}' not found. "
@@ -77,10 +111,28 @@ def rainfall_daily(
     rain = rain.dropna(subset=[rainfall_column])
     if rain.empty:
         raise ValueError("Rainfall column has no valid values")
-    return (
+    daily = (
         rain.set_index("DateTime")[rainfall_column]
         .astype(float)
         .resample("D")
         .sum(min_count=1)
-        .fillna(0.0)
     )
+    monthly = _monthly_from_daily(daily, "sum", min_coverage)
+    if monthly.notna().sum() == 0:
+        raise ValueError(
+            "No month has enough rainfall coverage "
+            f"(need ≥ {int(min_coverage * 100)}% of days with data)."
+        )
+    return monthly
+
+
+def rolling_months(monthly: pd.Series, timescale_months: int, how: str) -> pd.Series:
+    """
+    Aggregate over `timescale_months` consecutive calendar months.
+
+    Only complete windows are used (a missing month makes the window NaN).
+    """
+    k = int(timescale_months)
+    roll = monthly.rolling(k, min_periods=k)
+    out = roll.sum() if how == "sum" else roll.mean()
+    return out.dropna()

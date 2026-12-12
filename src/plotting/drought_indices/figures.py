@@ -16,7 +16,7 @@ from .constants import SEVERITY_BANDS
 def create_index_figure(
     index: pd.Series, title: str, show_seasons: bool = True
 ) -> go.Figure:
-    """Create a standardized-index time series with severity bands and NZ seasons."""
+    """Create a standardised-index time series with severity bands and NZ seasons."""
     fig = go.Figure()
     clean = index.dropna()
 
@@ -86,7 +86,7 @@ def create_index_figure(
     fig.update_layout(
         title=dict(text=title, x=0.5, font=dict(size=20, **PLOTLY_FONT)),
         xaxis_title="Date",
-        yaxis_title="Standardized index",
+        yaxis_title="Standardised index",
         yaxis=dict(range=[y_min - 0.2, y_max + 0.2], zeroline=True),
         template="plotly_white",
         font=PLOTLY_FONT,
