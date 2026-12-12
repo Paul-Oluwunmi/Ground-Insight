@@ -28,7 +28,9 @@ from .tables import (
     create_summary_table,
 )
 
-MAX_ANOMALY_POINTS = 8000
+# Detection always runs on every sampled point (no silent thinning). Raw data above
+# this size falls back to daily means so the plot stays responsive.
+MAX_ANOMALY_POINTS = 100_000
 MAX_CHANGEPOINT_POINTS = 800
 
 
@@ -114,7 +116,11 @@ def register_callbacks(app, data, well_columns):
                 freq = "D"
 
             times, values = aggregate_series(raw_times, raw_values, freq=freq)
-            times, values = _cap_series(times, values, MAX_ANOMALY_POINTS)
+            if len(values) > MAX_ANOMALY_POINTS:
+                raise ValueError(
+                    f"{len(values):,} points after sampling ({freq}) is too many; "
+                    "choose a coarser sampling (weekly or monthly)."
+                )
             if len(values) < 10:
                 raise ValueError(
                     f"Need ≥ 10 points after sampling ({freq}); got {len(values)}"
@@ -150,6 +156,7 @@ def register_callbacks(app, data, well_columns):
 
             cp_times, cp_values = _cap_series(times, values, MAX_CHANGEPOINT_POINTS)
             pettitt = detect_pettitt(cp_values, times=cp_times)
+            pettitt["n_series"] = int(len(values))
             cp_fig = create_changepoint_figure(
                 cp_times,
                 cp_values,

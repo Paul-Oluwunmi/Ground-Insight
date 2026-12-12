@@ -118,6 +118,15 @@ def create_changepoint_summary(pettitt: dict | None, cusum: dict | None) -> html
                     ),
                 ]
             )
+            n_series = pettitt.get("n_series")
+            n_used = pettitt.get("n_used")
+            if n_series and n_used and n_used < n_series:
+                rows.append(
+                    (
+                        "Points used",
+                        f"{n_used} of {n_series} (evenly thinned for speed)",
+                    )
+                )
             boot = pettitt.get("bootstrap") or {}
             if boot.get("ok"):
                 rows.append(("Bootstrap samples", boot.get("n_boot")))
@@ -205,7 +214,9 @@ def create_changepoint_summary(pettitt: dict | None, cusum: dict | None) -> html
             ),
             html.P(
                 "Pettitt locates a possible mean-level shift (regime change), "
-                "distinct from point outliers above.",
+                "distinct from point outliers above. The p-value assumes independent "
+                "readings; daily groundwater is autocorrelated, so read it as "
+                "\"a shift exists\", not exact significance.",
                 style={"color": COLORS["text_muted"], "fontFamily": FONT_FAMILY},
             ),
             html.Table(html.Tbody(body), style={"width": "100%", "borderCollapse": "collapse"}),

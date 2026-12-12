@@ -71,10 +71,20 @@ def detect_anomalies(
         modified_z = np.zeros(n, dtype=float)
         masks["Modified Z-Score"] = np.zeros(n, dtype=bool)
 
+    gap_steps_skipped = 0
     if n > 1:
         rate = np.abs(np.diff(y))
-        change_threshold = float(np.nanpercentile(rate, RATE_OF_CHANGE_PERCENTILE))
-        masks["Rate-of-Change"] = np.concatenate([[False], rate > change_threshold])
+        valid_step = _regular_steps(times, n)
+        gap_steps_skipped = int((~valid_step).sum())
+        if valid_step.any():
+            change_threshold = float(
+                np.nanpercentile(rate[valid_step], RATE_OF_CHANGE_PERCENTILE)
+            )
+            flagged = valid_step & (rate > change_threshold)
+        else:
+            change_threshold = float("nan")
+            flagged = np.zeros(n - 1, dtype=bool)
+        masks["Rate-of-Change"] = np.concatenate([[False], flagged])
     else:
         change_threshold = float("nan")
         masks["Rate-of-Change"] = np.zeros(n, dtype=bool)
@@ -117,12 +127,38 @@ def detect_anomalies(
             "iqr_lower": lower,
             "iqr_upper": upper,
             "rate_of_change_threshold": change_threshold,
+            "rate_of_change_gap_steps_skipped": gap_steps_skipped,
             "primary_method": PRIMARY_METHOD,
             "n": n,
             "n_primary": int(masks[PRIMARY_METHOD].sum()),
-            "n_any": int(np.any(np.column_stack(list(masks.values())), axis=1).sum()),
         },
     }
+
+
+def _regular_steps(times, n: int) -> np.ndarray:
+    """
+    Boolean array (length n-1): True where the step between consecutive points
+    spans a normal sampling interval.
+
+    Steps that cross a data gap (longer than 1.5x the median spacing) are False so
+    a change measured over several missing days is not treated as one-step jump.
+    If most steps would be dropped (irregular sampling by nature), all are kept.
+    """
+    ok = np.ones(max(n - 1, 0), dtype=bool)
+    if times is None or n < 3:
+        return ok
+    try:
+        t = pd.DatetimeIndex(pd.to_datetime(times)).asi8.astype(float)
+    except Exception:
+        return ok
+    dt = np.diff(t)
+    if len(dt) != n - 1 or not np.all(dt > 0):
+        return ok
+    median_dt = float(np.median(dt))
+    regular = dt <= 1.5 * median_dt
+    if regular.mean() < 0.5:
+        return ok
+    return regular
 
 
 def _seasonal_mask(y: np.ndarray, times) -> np.ndarray:

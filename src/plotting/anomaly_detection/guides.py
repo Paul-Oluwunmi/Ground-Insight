@@ -150,7 +150,11 @@ def create_anomaly_guide():
                                     ),
                                     _cell(
                                         "Outside the red band = anomaly. "
-                                        "Badge says which side of mean±2σ was crossed."
+                                        "Badge says which side of mean±2σ was crossed. "
+                                        "About 5% of ordinary data falls outside ±2σ, so "
+                                        "check that flagged points matter. Compared with the "
+                                        "whole-series mean, a rising or seasonal series will "
+                                        "flag its high and low ends."
                                     ),
                                 ]
                             ),
@@ -189,7 +193,9 @@ def create_anomaly_guide():
                                     ),
                                     _cell(
                                         "Abrupt step — instrument reset, pumping spike, "
-                                        "or splice error."
+                                        "or splice error. Flags the largest 5% of steps, so "
+                                        "some points are flagged on any series. Steps that "
+                                        "cross a data gap are skipped."
                                     ),
                                 ]
                             ),
@@ -221,7 +227,10 @@ def create_anomaly_guide():
                                     ),
                                     _cell(
                                         "A lasting level change — not a single point "
-                                        "outlier."
+                                        "outlier. The p-value assumes independent readings; "
+                                        "daily groundwater is not, so read it as \"a shift "
+                                        "exists\", not exact significance. Long series are "
+                                        "evenly thinned to at most 800 points."
                                     ),
                                 ]
                             ),

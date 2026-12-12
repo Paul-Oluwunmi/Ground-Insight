@@ -85,9 +85,25 @@ def create_summary_table(
         )
         for label, value in rows
     ]
+    notes = []
+    if "Z-Score" in show_methods and not stats.get("std", 0) > 0:
+        notes.append("Z-Score unavailable: the series has no spread (all values equal).")
+    if "Modified Z-Score" in show_methods and not stats.get("mad", 0) > 0:
+        notes.append(
+            "Modified Z-Score unavailable: more than half the values are identical "
+            "(no spread around the median), so no fences can be drawn."
+        )
+    note_blocks = [
+        html.P(
+            text,
+            style={"color": COLORS["warning"], "fontWeight": "bold", "fontFamily": FONT_FAMILY},
+        )
+        for text in notes
+    ]
     return html.Div(
         [
             html.H4("Summary", style={"color": COLORS["text"], "fontFamily": FONT_FAMILY}),
+            *note_blocks,
             html.Table(
                 [html.Tbody(body)],
                 style={"width": "100%", "borderCollapse": "collapse"},
