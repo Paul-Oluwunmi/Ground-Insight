@@ -74,18 +74,38 @@ def run_mann_kendall_analysis(data, well_columns, analysis_type='original', batc
                 print("Available columns:", list(data.columns))
                 return {'error': 'Data must have datetime index or DateTime column'}
         
-        # Use original data directly (no resampling) to preserve irregular intervals
+        # Resample to the configured frequency (default daily) before MK.
+        # pymannkendall is O(n²) in memory; raw sub-daily series (100k+ points)
+        # can request tens of GiB. Daily/weekly/monthly keeps the test tractable.
         results = {}
         
         for well in well_columns:
             if well not in data.columns:
                 continue
                 
-            well_data = data[well].dropna()
+            well_raw = data[well].dropna()
             
             # No minimum data requirement - analyze whatever data exists
-            if len(well_data) == 0:
+            if len(well_raw) == 0:
                 results[well] = {'error': 'No data available for analysis'}
+                continue
+
+            original_n = len(well_raw)
+            well_data = well_raw
+            if resample_freq:
+                try:
+                    well_data = well_raw.resample(resample_freq).mean().dropna()
+                except Exception as resample_exc:
+                    results[well] = {
+                        'error': f'Resample ({resample_freq}) failed: {resample_exc}',
+                        'original_n_points': original_n,
+                    }
+                    continue
+            if len(well_data) == 0:
+                results[well] = {
+                    'error': f'No data after resampling to {resample_freq}',
+                    'original_n_points': original_n,
+                }
                 continue
             
             # Run appropriate MK test
@@ -96,19 +116,25 @@ def run_mann_kendall_analysis(data, well_columns, analysis_type='original', batc
             else:
                 mk_result = {'error': f'Unknown analysis type: {analysis_type}'}
             
-            # Add basic statistics
+            # Level stats from resampled series used in the test; keep raw count too.
+            level_stats = {
+                'well_name': well,
+                'analysis_type': analysis_type,
+                'n_points': len(well_data),
+                'original_n_points': original_n,
+                'resample_freq': resample_freq,
+                'mean_level': float(well_data.mean()),
+                'min_level': float(well_data.min()),
+                'max_level': float(well_data.max()),
+                'std_level': float(well_data.std()) if len(well_data) > 1 else 0.0,
+                'start_date': well_data.index[0],
+                'end_date': well_data.index[-1],
+            }
             if 'error' not in mk_result:
-                mk_result.update({
-                    'well_name': well,
-                    'analysis_type': analysis_type,
-                    'n_points': len(well_data),
-                    'mean_level': well_data.mean(),
-                    'min_level': well_data.min(),
-                    'max_level': well_data.max(),
-                    'std_level': well_data.std(),
-                    'start_date': well_data.index[0],
-                    'end_date': well_data.index[-1]
-                })
+                mk_result.update(level_stats)
+            else:
+                # Keep descriptive stats even when the test fails.
+                mk_result = {**level_stats, **mk_result}
             
             results[well] = mk_result
         

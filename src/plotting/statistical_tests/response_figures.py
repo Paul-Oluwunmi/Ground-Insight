@@ -90,7 +90,7 @@ def response_series_figure(result: dict) -> go.Figure:
             font=dict(size=18, **PLOTLY_FONT),
         ),
         xaxis_title="Date",
-        yaxis=dict(title="Groundwater level", side="left"),
+        yaxis=dict(title="Groundwater level (m)", side="left"),
         yaxis2=dict(title="Rainfall (mm)", overlaying="y", side="right", showgrid=False),
         template="plotly_white",
         font=PLOTLY_FONT,
