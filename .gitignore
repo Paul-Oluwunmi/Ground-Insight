@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Data files (keep locally; too large for GitHub)
+*.csv
+*.xlsx
+*.xls
+large_dataset/
+folder_mode_data/
+folder_mode_data_2/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Backup files
+*_backup.py
+*_WRAPPER.py
+*.bak
+
+# Test files
+test_*.py
+*_test.py
+
+
+# Local history-rewrite helpers (do not publish)
+_fix_coauthor.cmd
+_fix_coauthor.py
+_rewrite_author.py
