@@ -7,7 +7,7 @@ A Python toolkit for groundwater level analysis, rainfall relationships, drought
 Ground Insight provides a modular framework for:
 
 - **Data loading** — indexed, long, and wide CSV formats; single file, multi-file folder, and large multi-file datasets
-- **Trend analysis** — Mann-Kendall (original and seasonal), hydrological year statistics, time evolution
+- **Trend analysis** — Interactive and batch Mann-Kendall (original, seasonal, Hamed–Rao, Yue–Wang), Sen’s slope, hydrological year statistics, time evolution, duration & low flow; Excel/CSV export from the interactive app
 - **Statistical analysis** — well/time comparison (t-tests, effect size); multivariate tools (Pearson/Spearman/partial correlation, OLS, PCA, feature selection); rainfall–groundwater lag / cross-correlation response
 - **Monthly statistics** — seasonal boxplot summaries of groundwater levels by month and year, with customisable percentiles
 - **Extreme value analysis** — Block Maxima (GEV) and Peaks Over Threshold (GPD); stationary and non-stationary models; seasonal and drought/flood modes; a complete Bayesian MCMC workflow (priors → `emcee` sampling → convergence diagnostics → posterior predictive checks → credible intervals on return levels)
@@ -97,7 +97,7 @@ data, well_columns, mapping_dict, quality_dfs = main_unified(
 )
 ```
 
-Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, drought indices, groundwater forecasting, batch Mann-Kendall, and more).
+Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, Interactive or Batch Mann-Kendall, drought indices, groundwater forecasting, and more).
 
 ## Project layout
 
@@ -113,7 +113,7 @@ Ground_Insight/
 │   ├── sampling/                  # bootstrap / block-bootstrap helpers
 │   ├── session/                   # in-memory workspace (Env → analysis handoff)
 │   ├── plotting/
-│   │   ├── mann_kendall/          # Trend analysis and batch exports
+│   │   ├── mann_kendall/          # Trend analysis: interactive Dash + batch exports
 │   │   ├── extreme_value_analysis/    # Block Maxima (GEV)
 │   │   ├── extreme_value_analysis_pot/  # Peaks Over Threshold (GPD)
 │   │   ├── wavelet_analysis/      # Wavelet dashboards
@@ -149,16 +149,27 @@ Groundwater CSVs should include a `DateTime` column. Rainfall files use `DateTim
 
 ## Analysis modules
 
-### Mann-Kendall (`src/plotting/mann_kendall/` · batch via `Batch_Mann_Kendall`)
+### Mann-Kendall (`src/plotting/mann_kendall/`)
 
-Batch trend analysis, seasonal Mann–Kendall, hydrological year statistics, and exports. User settings are in `src/plotting/mann_kendall/config.txt`:
+Shared settings live in `src/plotting/mann_kendall/config.txt` (rolling mean, window, α, resample frequency, ignore zeros, time-evolution window/step). Defaults match the Interactive controls and the Batch runner.
 
 ```
 USE_ROLLING_MEAN = True
 ROLLING_WINDOW_SIZE = 7
 ALPHA_LEVEL = 0.05
 RESAMPLE_FREQUENCY = D
+IGNORE_ZERO_VALUES_IN_TREND = False
 ```
+
+**Interactive** (`src/plotting/mann_kendall/interactive/` · menu **11**) — Dash app for on-screen tables (modest well counts). Methods: All analyses, Original MK, Hamed–Rao, Yue–Wang, Sen’s slope, Seasonal MK (full seasonal suite), hydrological year, yearly water-level statistics, time evolution, and duration & low flow. The level plot shows raw series, optional rolling mean, NZ season colours, and a Sen’s slope line (mm/year). Results can be saved as styled Excel or CSV (one table or all). Prefer Batch for large multi-file CSV exports.
+
+```python
+from src.plotting.mann_kendall.interactive import run_interactive_mann_kendall
+
+run_interactive_mann_kendall(data, well_columns, mapping_dict=mapping_dict)
+```
+
+**Batch** (`Batch_Mann_Kendall` · menu **12**) — file-based trend exports for large runs: seasonal Mann–Kendall, hydrological year statistics, and combined well CSVs.
 
 ```python
 from src.plotting.Batch_Mann_Kendall import (
@@ -171,7 +182,7 @@ from src.plotting.Batch_Mann_Kendall import (
 
 ### Statistical analysis (`src/plotting/statistical_tests/`)
 
-Three tabs in one tool (menu stays at 14):
+Three tabs in one tool (menu **6**):
 
 - **Well comparison** — independent t-tests across wells/time periods (p-values, t, Cohen’s d, α = 0.05)
 - **Multivariate analysis** — Pearson / Spearman / partial correlation, OLS multiple regression, PCA, correlation ranking and forward adj-R² feature selection (`src/multivariate`, reusable). Uses the existing `DateTime` + well (+ optional `mm_Rain`) schema
@@ -364,11 +375,12 @@ When you run `main_unified()`, you can select:
 8. Extreme value analysis (Block Maxima)
 9. Extreme value analysis (POT)
 10. Wavelet analysis
-11. Batch Mann-Kendall
-12. Drought Indices (SPI / SGI / RAI)
-13. Groundwater Forecasting
-14. Environmental Data Processing (NetCDF / GRIB)
-15. Exit
+11. Interactive Mann-Kendall
+12. Batch Mann-Kendall
+13. Drought Indices (SPI / SGI / RAI)
+14. Groundwater Forecasting
+15. Environmental Data Processing (NetCDF / GRIB)
+16. Exit
 
 One tool runs per `main_unified()` call. To open another tool, run the notebook cell / entry point again.
 
