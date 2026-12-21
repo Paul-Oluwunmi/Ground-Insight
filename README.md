@@ -16,6 +16,7 @@ Ground Insight provides a modular framework for:
 - **Groundwater forecasting** — persistence and seasonal-naive baselines, AR(1) with optional rainfall, Random Forest; hold-out verification (MAE, RMSE, bias, NSE, KGE); residual prediction intervals; CRPS / Brier / reliability diagrams / lead-time skill vs baselines; rolling-origin backtest; model comparison table; CSV/JSON export; NZ season overlays
 - **Environmental data processing** — NetCDF via xarray/netCDF4 (GRIB optional via cfgrib); coordinate detection; temporal resample/alignment; explicit unit conversion; nearest/linear point extraction into Ground-Insight wide tables
 - **Anomaly detection** — pick upper/lower threshold methods (Z-Score ±2σ with red bands, Modified Z-Score), Rate-of-Change jumps, and Pettitt change-point; each flag gets an UPPER/LOWER/JUMP badge; pick points via checklist or plot box-select
+- **Groundwater clustering** — group sites, years, site–years, months, NZ season–years, or daily records with scikit-learn K-Means, Mini-batch K-Means, hierarchical, Gaussian mixture, DBSCAN, OPTICS, spectral, BIRCH, and mean shift; PCA map, cluster level by year, year–month heatmap, cluster heatmaps, hydrograph; Excel/CSV export
 - **Interactive dashboards** — Dash and Plotly visualisations with a shared suite look (Arial, `#2c3e50` text, `#3498db` accent) from `src/utils/dashboard_styles.py`; local `styles.py` files re-export those tokens instead of defining a second theme
 
 ## Requirements
@@ -97,7 +98,7 @@ data, well_columns, mapping_dict, quality_dfs = main_unified(
 )
 ```
 
-Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, Interactive or Batch Mann-Kendall, drought indices, groundwater forecasting, and more).
+Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, Interactive or Batch Mann-Kendall, groundwater clustering, drought indices, groundwater forecasting, and more).
 
 ## Project layout
 
@@ -119,6 +120,7 @@ Ground_Insight/
 │   │   ├── wavelet_analysis/      # Wavelet dashboards
 │   │   ├── drought_indices/       # SPI / SGI / RAI modular drought package (spei)
 │   │   ├── forecasting/           # modular groundwater forecast + verification
+│   │   ├── clustering/            # site / year / season / daily clustering dashboard
 │   │   ├── anomaly_detection/     # standalone outlier / change detection
 │   │   ├── statistics/            # Monthly statistics
 │   │   ├── statistical_tests/
@@ -361,6 +363,20 @@ run_environmental_data()  # Dash app on port 8060
 
 GRIB is optional: `pip install cfgrib` plus a working **eccodes** system library. If GRIB open fails, convert to NetCDF externally or use NetCDF products.
 
+### Groundwater clustering (`src/plotting/clustering/` · menu **13**)
+
+Open this from `Gwldd.ipynb` the same way as the other tools: run the notebook cells, then choose **13. Groundwater Clustering**. The board uses the groundwater table already loaded from the local CSV named in the paths cell, and it starts on that person's computer. Those CSV files stay in the project folder and are not added to GitHub.
+
+Interactive clustering of the loaded wide table. Choose what each item is (sites, years at one site, site–years, months, NZ season–years, or daily records), then a method (K-Means, Mini-batch K-Means, hierarchical Ward, Gaussian mixture, DBSCAN, OPTICS, spectral, BIRCH, or mean shift). Each method, feature scaling, silhouette, and the PCA map call scikit-learn. Filters cover date range, a specific year, NZ season, resample, and optional 7-day rolling mean. Daily mode can add `mm_Rain` when present. DBSCAN eps can be left blank so the neighbourhood is chosen from the data.
+
+Results open with the groundwater level plot, then a PCA cluster map, cluster level by year, a year–month level heatmap, cluster year–month heatmaps, silhouette (and Auto-k search), insight rows, membership, Years and Cluster years tables, and styled Excel / CSV export.
+
+```python
+from src.plotting.clustering import run_clustering_dashboard
+
+run_clustering_dashboard(data, well_columns)
+```
+
 ## Visualisation menu
 
 When you run `main_unified()`, you can select:
@@ -377,10 +393,11 @@ When you run `main_unified()`, you can select:
 10. Wavelet analysis
 11. Interactive Mann-Kendall
 12. Batch Mann-Kendall
-13. Drought Indices (SPI / SGI / RAI)
-14. Groundwater Forecasting
-15. Environmental Data Processing (NetCDF / GRIB)
-16. Exit
+13. Groundwater Clustering
+14. Drought Indices (SPI / SGI / RAI)
+15. Groundwater Forecasting
+16. Environmental Data Processing (NetCDF / GRIB)
+17. Exit
 
 One tool runs per `main_unified()` call. To open another tool, run the notebook cell / entry point again.
 

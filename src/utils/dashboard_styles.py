@@ -172,8 +172,15 @@ DASH_INDEX_STRING = """<!DOCTYPE html>
         {%favicon%}
         {%css%}
         <style>
-            html, body, #react-entry-point {
+            html, body {
                 height: 100%;
+                margin: 0;
+                padding: 0;
+                background-color: #ffffff;
+            }
+            #react-entry-point {
+                min-height: 100%;
+                height: auto;
                 margin: 0;
                 padding: 0;
                 background-color: #ffffff;
@@ -185,6 +192,12 @@ DASH_INDEX_STRING = """<!DOCTYPE html>
                 min-height: 100vh;
             }
             button { font-family: Arial, sans-serif; }
+            [data-radix-popper-content-wrapper] {
+                z-index: 4000 !important;
+            }
+            .dash-dropdown-content {
+                z-index: 4000 !important;
+            }
         </style>
     </head>
     <body>

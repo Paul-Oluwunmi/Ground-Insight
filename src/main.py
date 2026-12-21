@@ -163,19 +163,20 @@ def main_unified(use_folder_mode, csv_folder_path, rainfall_filename, mapping_fi
             print("10. Wavelet Analysis")
             print("11. Interactive Mann-Kendall")
             print("12. Batch Mann-Kendall Analysis")
-            print("13. Drought Indices (SPI / SGI / RAI)")
-            print("14. Groundwater Forecasting")
-            print("15. Environmental Data Processing (NetCDF / GRIB)")
-            print("16. Exit")
+            print("13. Groundwater Clustering")
+            print("14. Drought Indices (SPI / SGI / RAI)")
+            print("15. Groundwater Forecasting")
+            print("16. Environmental Data Processing (NetCDF / GRIB)")
+            print("17. Exit")
             print("=" * 60)
             print(get_workspace().status_text())
             while True:
-                choice = input("\nEnter your choice (1-16): ").strip()
-                if choice in [str(i) for i in range(1, 17)]:
+                choice = input("\nEnter your choice (1-17): ").strip()
+                if choice in [str(i) for i in range(1, 18)]:
                     break
-                print("Invalid input. Please enter a number between 1 and 16.")
+                print("Invalid input. Please enter a number between 1 and 17.")
 
-            if choice == "16":
+            if choice == "17":
                 print("\nExiting programme...")
             else:
                 try:
@@ -390,16 +391,22 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             print("="*80)
 
         elif choice == '13':
+            print("\nLaunching Groundwater Clustering...")
+            from src.plotting.clustering import run_clustering_dashboard
+
+            run_clustering_dashboard(data, well_columns)
+
+        elif choice == '14':
             print("\nLaunching Drought Indices (SPI / SGI)...")
             from src.plotting.drought_indices import run_drought_indices
             run_drought_indices(data, well_columns)
 
-        elif choice == '14':
+        elif choice == '15':
             print("\nLaunching Groundwater Forecasting...")
             from src.plotting.forecasting import run_forecasting
             run_forecasting(data, well_columns)
 
-        elif choice == '15':
+        elif choice == '16':
             print("\nLaunching Environmental Data Processing...")
             from src.environmental_data import run_environmental_data
             from src.session import get_workspace
@@ -412,7 +419,7 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             run_environmental_data()
 
         else:
-            print("\nInvalid choice. Please enter 1-16.")
+            print("\nInvalid choice. Please enter 1-17.")
            
     except Exception as e:
         print(f"Error in visualisation: {str(e)}")
