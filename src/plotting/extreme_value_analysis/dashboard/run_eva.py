@@ -8,6 +8,7 @@ import pandas as pd
 from typing import List, Optional
 from .layout import init_eva_dashboard
 from ..constants import global_store
+from src.utils.dashboard_styles import dash_bind_host
 
 
 def run_eva_analysis(data: pd.DataFrame, well_columns: List[str], 
@@ -55,15 +56,15 @@ def run_eva_analysis(data: pd.DataFrame, well_columns: List[str],
         
         # Run the server with error handling for already running apps
         try:
-            app.run(debug=False, port=8050, host='127.0.0.1')
+            app.run(debug=False, port=8050, host=dash_bind_host())
         except OSError as e:
             if "Address already in use" in str(e):
                 logging.warning("Port 8050 is already in use. Trying port 8051...")
                 try:
-                    app.run(debug=False, port=8051, host='127.0.0.1')
+                    app.run(debug=False, port=8051, host=dash_bind_host())
                 except OSError:
                     logging.warning("Port 8051 is also in use. Trying port 8052...")
-                    app.run(debug=False, port=8052, host='127.0.0.1')
+                    app.run(debug=False, port=8052, host=dash_bind_host())
             else:
                 raise e
         

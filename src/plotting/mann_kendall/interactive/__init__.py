@@ -33,7 +33,9 @@ def run_interactive_mann_kendall(
         print(
             "Tip: use Batch Mann-Kendall from the main menu for large multi-file runs."
         )
-        app.run(debug=False, port=port)
+        from src.utils.dashboard_styles import dash_bind_host
+
+        app.run(debug=False, host=dash_bind_host(), port=port)
     except Exception as exc:
         print(f"Error starting Interactive Mann-Kendall: {exc}")
         raise

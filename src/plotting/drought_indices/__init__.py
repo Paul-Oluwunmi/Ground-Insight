@@ -48,7 +48,9 @@ def run_drought_indices(data, well_columns: List[str], port: int = 8058) -> None
         register_callbacks(app, data, well_columns)
 
         print(f"\nDrought Indices dashboard running on http://127.0.0.1:{port}/")
-        app.run(debug=False, port=port)
+        from src.utils.dashboard_styles import dash_bind_host
+
+        app.run(debug=False, host=dash_bind_host(), port=port)
     except Exception as e:
         print(f"Error starting Drought Indices application: {e}")
         raise

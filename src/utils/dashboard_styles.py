@@ -222,6 +222,13 @@ def apply_dash_theme(app):
     return app
 
 
+def dash_bind_host() -> str:
+    """Bind address for Dash. Containers set GROUND_INSIGHT_HOST=0.0.0.0."""
+    import os
+
+    return os.environ.get("GROUND_INSIGHT_HOST", "127.0.0.1")
+
+
 def create_dash_app(name: str):
     """Standard Dash constructor used by Ground-Insight tools."""
     import dash

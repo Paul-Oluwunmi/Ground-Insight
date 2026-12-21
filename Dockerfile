@@ -1,0 +1,30 @@
+# Ground Insight OCI image for Docker and Podman. Containerfile is the same definition.
+# Kubernetes can orchestrate this same image later.
+
+FROM python:3.10-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    GROUND_INSIGHT_HOST=0.0.0.0
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/ground-insight
+
+COPY requirements.txt .
+RUN pip install --upgrade pip \
+    && pip install -r requirements.txt
+
+COPY . .
+
+RUN useradd --create-home --uid 1000 insight \
+    && chown -R insight:insight /opt/ground-insight
+
+USER insight
+
+EXPOSE 8888 8050-8070
+
+ENTRYPOINT ["python", "containers/entrypoint.py"]

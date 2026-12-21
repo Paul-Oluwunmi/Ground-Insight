@@ -100,6 +100,16 @@ data, well_columns, mapping_dict, quality_dfs = main_unified(
 
 Once the data have loaded, choose from the interactive menu (static plots, Julian plot, EVA, wavelets, Interactive or Batch Mann-Kendall, groundwater clustering, drought indices, groundwater forecasting, and more).
 
+### Container launch
+
+The same Ground Insight image runs with Docker, Podman, Apptainer, or Singularity. From this folder:
+
+```bash
+python containers/run.py
+```
+
+The launcher uses whichever of those tools is installed. It mounts this folder, so local CSV files stay on the machine. Open the notebook at `http://127.0.0.1:8888/notebooks/Gwldd.ipynb`. Docker and Podman also publish the dashboard ports `8050`–`8070` on `127.0.0.1`. Apptainer and Singularity use the same definition file, `containers/ground-insight.def`.
+
 ## Project layout
 
 ```
@@ -115,6 +125,8 @@ Ground_Insight/
 │   ├── session/                   # in-memory workspace (Env → analysis handoff)
 │   ├── plotting/
 │   │   ├── mann_kendall/          # Trend analysis: interactive Dash + batch exports
+│   │   │   ├── interactive/
+│   │   │   └── Batch_Mann_Kendall/
 │   │   ├── extreme_value_analysis/    # Block Maxima (GEV)
 │   │   ├── extreme_value_analysis_pot/  # Peaks Over Threshold (GPD)
 │   │   ├── wavelet_analysis/      # Wavelet dashboards
@@ -127,14 +139,16 @@ Ground_Insight/
 │   │   ├── julian_plot/
 │   │   ├── overlay/
 │   │   ├── static_plots/
-│   │   ├── subplot/
-│   │   └── Batch_Mann_Kendall.py
+│   │   └── subplot/
 │   ├── utils/                     # Shared helpers (Dash suite styles, NZ seasons)
 │   ├── main.py                    # main_unified() and visualisation menu
 │   └── install_packages.py
 ├── large_dataset/                 # Local only (not in repo); large long-format CSVs
 ├── folder_mode_data/              # Local only; many per-site CSVs
 ├── Gwldd.ipynb                    # Main workflow notebook
+├── Dockerfile                     # Docker image
+├── Containerfile                  # Podman image
+├── containers/                    # Apptainer/Singularity definition and launcher
 ├── requirements.txt
 └── README.md
 ```
@@ -171,10 +185,10 @@ from src.plotting.mann_kendall.interactive import run_interactive_mann_kendall
 run_interactive_mann_kendall(data, well_columns, mapping_dict=mapping_dict)
 ```
 
-**Batch** (`Batch_Mann_Kendall` · menu **12**) — file-based trend exports for large runs: seasonal Mann–Kendall, hydrological year statistics, and combined well CSVs.
+**Batch** (`src/plotting/mann_kendall/Batch_Mann_Kendall/` · menu **12**) — file-based trend exports for large runs: seasonal Mann–Kendall, hydrological year statistics, and combined well CSVs.
 
 ```python
-from src.plotting.Batch_Mann_Kendall import (
+from src.plotting.mann_kendall.Batch_Mann_Kendall import (
     run_yearly_water_level_statistics,
     run_hydrological_year_analysis_both_types,
     run_comprehensive_original_mk_batch_analysis_separate_files,

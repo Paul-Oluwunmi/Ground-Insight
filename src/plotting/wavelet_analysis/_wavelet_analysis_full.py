@@ -6663,4 +6663,6 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
     def sync_denoise_threshold_slider(visible_value):
         return visible_value or 95
 
-    app.run(debug=True)
+    from src.utils.dashboard_styles import dash_bind_host
+
+    app.run(debug=True, host=dash_bind_host())

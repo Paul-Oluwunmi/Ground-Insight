@@ -9,6 +9,7 @@ import dash
 import logging
 
 from .create_dashboard import create_wavelet_dashboard
+from src.utils.dashboard_styles import dash_bind_host
 
 
 def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None, 
@@ -53,15 +54,15 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
         print("Starting Wavelet Analysis Dashboard...")
         
         try:
-            app.run(debug=True, port=8050, host='127.0.0.1')
+            app.run(debug=True, port=8050, host=dash_bind_host())
         except OSError as e:
             if "Address already in use" in str(e):
                 print("Port 8050 is already in use. Trying port 8051...")
                 try:
-                    app.run(debug=True, port=8051, host='127.0.0.1')
+                    app.run(debug=True, port=8051, host=dash_bind_host())
                 except OSError:
                     print("Port 8051 is also in use. Trying port 8052...")
-                    app.run(debug=True, port=8052, host='127.0.0.1')
+                    app.run(debug=True, port=8052, host=dash_bind_host())
             else:
                 raise e
         

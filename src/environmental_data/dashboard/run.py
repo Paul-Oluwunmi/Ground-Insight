@@ -19,7 +19,9 @@ def run_environmental_dashboard(port: int = 8060, initial_path: str = "") -> Non
         app.layout = create_layout(initial_path=initial_path)
         register_callbacks(app)
         print(f"\nEnvironmental Data Processing dashboard running on http://127.0.0.1:{port}/")
-        app.run(debug=False, port=port)
+        from src.utils.dashboard_styles import dash_bind_host
+
+        app.run(debug=False, host=dash_bind_host(), port=port)
     except Exception as exc:
         print(f"Error starting Environmental Data Processing application: {exc}")
         raise

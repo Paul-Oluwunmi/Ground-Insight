@@ -1,0 +1,30 @@
+# Ground Insight definition for Apptainer and Singularity on HPC Linux.
+# Build from the repository root with either command:
+#   apptainer build ground-insight.sif containers/ground-insight.def
+#   singularity build ground-insight.sif containers/ground-insight.def
+# Kubernetes can orchestrate the OCI image later.
+
+Bootstrap: docker
+From: python:3.10-slim-bookworm
+
+%files
+    requirements.txt /opt/ground-insight/requirements.txt
+    Gwldd.ipynb /opt/ground-insight/Gwldd.ipynb
+    src /opt/ground-insight/src
+    containers/entrypoint.py /opt/ground-insight/containers/entrypoint.py
+
+%environment
+    export PYTHONDONTWRITEBYTECODE=1
+    export PYTHONUNBUFFERED=1
+    export GROUND_INSIGHT_HOST=0.0.0.0
+    export GROUND_INSIGHT_HOME=/opt/ground-insight
+
+%post
+    apt-get update
+    apt-get install -y --no-install-recommends libgomp1
+    rm -rf /var/lib/apt/lists/*
+    python -m pip install --upgrade pip
+    python -m pip install -r /opt/ground-insight/requirements.txt
+
+%runscript
+    exec python /opt/ground-insight/containers/entrypoint.py

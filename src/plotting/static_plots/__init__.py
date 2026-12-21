@@ -12,7 +12,7 @@ from .plotting import plot_interactive_hydrograph
 
 def run_static_plots(data, well_columns: List[str], port: int = 8051) -> None:
     """Launch hydrograph Dash app: dual-panel plot + stats table below."""
-    from src.utils.dashboard_styles import create_dash_app
+    from src.utils.dashboard_styles import create_dash_app, dash_bind_host
 
     from .callbacks import register_callbacks
     from .data_processing import preprocess_data_for_speed, series_plot_specs
@@ -33,7 +33,7 @@ def run_static_plots(data, well_columns: List[str], port: int = 8051) -> None:
     print(f"\nInteractive Hydrograph dashboard running on http://127.0.0.1:{port}/")
     for try_port in range(port, port + 20):
         try:
-            app.run(host="localhost", port=try_port, debug=False, use_reloader=False)
+            app.run(host=dash_bind_host(), port=try_port, debug=False, use_reloader=False)
             break
         except OSError:
             print(f"Port {try_port} in use, trying next...")

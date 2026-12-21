@@ -56,7 +56,9 @@ def run_statistical_analysis(data, well_columns: List[str]) -> None:
         app.layout = create_layout(well_columns, has_rainfall=has_rainfall)
         register_callbacks(app, data, well_columns)
 
-        app.run(debug=False, port=8050)
+        from src.utils.dashboard_styles import dash_bind_host
+
+        app.run(debug=False, host=dash_bind_host(), port=8050)
 
     except Exception as e:
         print(f"Error starting application: {str(e)}")

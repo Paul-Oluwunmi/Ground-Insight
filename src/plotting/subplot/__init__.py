@@ -13,6 +13,7 @@ Main Functions:
 from dash import Dash
 from .layout import create_layout
 from .callbacks import register_callbacks
+from src.utils.dashboard_styles import dash_bind_host
 
 
 def create_subplots(data, well_columns):
@@ -88,7 +89,7 @@ def run_subplot(data, well_columns, save_path=None):
         for port in range(8050, 8071):
             try:
                 app.run(
-                    host='localhost',
+                    host=dash_bind_host(),
                     port=port,
                     debug=False,
                     use_reloader=False

@@ -25,7 +25,9 @@ def run_anomaly_detection(data, well_columns: List[str], port: int = 8061) -> No
         app.layout = create_layout(well_columns, has_rainfall=has_rainfall)
         register_callbacks(app, data, well_columns)
         print(f"\nAnomaly Detection dashboard running on http://127.0.0.1:{port}/")
-        app.run(debug=False, port=port)
+        from src.utils.dashboard_styles import dash_bind_host
+
+        app.run(debug=False, host=dash_bind_host(), port=port)
     except Exception as exc:
         print(f"Error starting Anomaly Detection application: {exc}")
         raise

@@ -45,6 +45,9 @@ large_dataset/
 folder_mode_data/
 folder_mode_data_2/
 
+# Local container images
+*.sif
+
 # OS
 .DS_Store
 Thumbs.db

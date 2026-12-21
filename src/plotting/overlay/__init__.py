@@ -14,6 +14,7 @@ from dash import Dash
 from .layout import create_layout
 from .callbacks import register_callbacks
 from .data_processing import prepare_data_for_overlay
+from src.utils.dashboard_styles import dash_bind_host
 
 
 def create_interactive_overlay(data, well_columns, data_folder=None, rainfall_filename=None):
@@ -86,7 +87,7 @@ def run_overlay(data, well_columns, data_folder=None, rainfall_filename=None):
         for port in range(8050, 8071):
             try:
                 app.run(
-                    host='localhost',
+                    host=dash_bind_host(),
                     port=port,
                     debug=False,
                     use_reloader=False
