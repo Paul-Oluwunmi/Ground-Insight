@@ -23,7 +23,7 @@ scikit-learn>=1.1.0  # Random Forest, gradient boosting (forecasting)
 # Statistical Analysis
 statsmodels>=0.14.0  # SARIMAX / AR(1) (forecasting)
 pymannkendall>=1.4.0
-tsfresh>=0.21.0
+tsfresh>=0.21.2
 
 # Drought Indices (SPI / SGI; SPEI available in package if evaporation data added later)
 spei>=0.8.0
