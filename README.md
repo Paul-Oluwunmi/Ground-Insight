@@ -108,7 +108,7 @@ The same Ground Insight image runs with Docker, Podman, Apptainer, or Singularit
 python containers/run.py
 ```
 
-The launcher uses whichever of those tools is installed. It mounts this folder, so local CSV files stay on the machine. Open the notebook at `http://127.0.0.1:8888/notebooks/Gwldd.ipynb`. Docker and Podman also publish the dashboard ports `8050`–`8070` on `127.0.0.1`. Apptainer and Singularity use the same definition file, `containers/ground-insight.def`.
+The launcher uses whichever of those tools is installed. The image contains the notebook and Ground Insight source. The launcher mounts the local notebook and data files, so CSV files stay on the machine. Open the notebook at `http://127.0.0.1:8888/notebooks/Gwldd.ipynb`. Docker and Podman also publish the dashboard ports `8050`–`8070` on `127.0.0.1`. Apptainer and Singularity use the same definition file, `containers/ground-insight.def`.
 
 ## Project layout
 

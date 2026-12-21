@@ -4,8 +4,8 @@
 .venv
 venv
 env
-__pycache__
-*.py[cod]
+**/__pycache__
+**/*.py[cod]
 *.csv
 *.xlsx
 *.xls
@@ -16,3 +16,14 @@ folder_mode_data_2
 *.log
 *.sif
 commit-msg-tmp.txt
+_fix_coauthor.*
+_rewrite_author.py
+docs
+tests
+README.md
+DATA.md
+CITATION.cff
+Dockerfile
+Containerfile
+containers/run.py
+containers/ground-insight.def
