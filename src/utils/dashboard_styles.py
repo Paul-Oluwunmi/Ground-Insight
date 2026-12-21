@@ -229,6 +229,34 @@ def dash_bind_host() -> str:
     return os.environ.get("GROUND_INSIGHT_HOST", "127.0.0.1")
 
 
+def _dash_port_in_use(port: int) -> bool:
+    """Return True when something is already listening on the local Dash port."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.3)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
+def find_available_dash_port(preferred: int, attempts: int = 50) -> int:
+    """Use the preferred Dash port, or the next free port if it is taken."""
+    for port in range(preferred, preferred + attempts):
+        if not _dash_port_in_use(port):
+            return port
+    raise OSError(
+        f"No free Dash port found between {preferred} and {preferred + attempts - 1}."
+    )
+
+
+def run_dash_app(app, port: int, debug: bool = False, **kwargs) -> int:
+    """Start a Dash app on a free local port and return the port used."""
+    chosen = find_available_dash_port(port)
+    if chosen != port:
+        print(f"Port {port} is in use; using {chosen} instead.")
+    app.run(debug=debug, host=dash_bind_host(), port=chosen, **kwargs)
+    return chosen
+
+
 def create_dash_app(name: str):
     """Standard Dash constructor used by Ground-Insight tools."""
     import dash

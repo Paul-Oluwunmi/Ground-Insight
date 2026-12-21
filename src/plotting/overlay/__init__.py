@@ -14,7 +14,7 @@ from dash import Dash
 from .layout import create_layout
 from .callbacks import register_callbacks
 from .data_processing import prepare_data_for_overlay
-from src.utils.dashboard_styles import dash_bind_host
+from src.utils.dashboard_styles import run_dash_app
 
 
 def create_interactive_overlay(data, well_columns, data_folder=None, rainfall_filename=None):
@@ -84,19 +84,7 @@ def run_overlay(data, well_columns, data_folder=None, rainfall_filename=None):
         if app is None:
             raise ValueError("Failed to create overlay app")
             
-        for port in range(8050, 8071):
-            try:
-                app.run(
-                    host=dash_bind_host(),
-                    port=port,
-                    debug=False,
-                    use_reloader=False
-                )
-                break
-            except OSError:
-                if port == 8070:
-                        raise ValueError("No available ports found between 8050 and 8070")
-                continue
+        run_dash_app(app, port=8050, use_reloader=False)
             
     except Exception as e:
         raise

@@ -41,10 +41,11 @@ def run_clustering_dashboard(
         )
         register_callbacks(app, data, well_columns)
 
-        print(f"\nGroundwater Clustering running on http://127.0.0.1:{port}/")
-        from src.utils.dashboard_styles import dash_bind_host
+        from src.utils.dashboard_styles import find_available_dash_port, run_dash_app
 
-        app.run(debug=False, host=dash_bind_host(), port=port)
+        port = find_available_dash_port(port)
+        print(f"\nGroundwater Clustering running on http://127.0.0.1:{port}/")
+        run_dash_app(app, port=port)
     except Exception as exc:
         print(f"Error starting Groundwater Clustering: {exc}")
         raise

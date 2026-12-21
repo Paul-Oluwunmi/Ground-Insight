@@ -13,7 +13,7 @@ Main Functions:
 from dash import Dash
 from .layout import create_layout
 from .callbacks import register_callbacks
-from src.utils.dashboard_styles import dash_bind_host
+from src.utils.dashboard_styles import run_dash_app
 
 
 def create_subplots(data, well_columns):
@@ -85,22 +85,7 @@ def run_subplot(data, well_columns, save_path=None):
         if app is None:
             raise ValueError("Failed to create Dash app")
             
-        # Try ports from 8050 to 8070
-        for port in range(8050, 8071):
-            try:
-                app.run(
-                    host=dash_bind_host(),
-                    port=port,
-                    debug=False,
-                    use_reloader=False
-                )
-                break
-            except OSError:
-                print(f"Port {port} is in use, trying next port...")
-                if port == 8070:
-                    print("No available ports found between 8050 and 8070")
-                    raise
-                continue
+        run_dash_app(app, port=8050, use_reloader=False)
             
     except Exception as e:
         print(f"Error: {e}")
