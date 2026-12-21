@@ -50,4 +50,4 @@ jupyter>=1.0.0
 ipywidgets>=8.0.0
 
 # Additional Utilities
-typing-extensions>=4.0.0
+typing-extensions>=4.16.0
