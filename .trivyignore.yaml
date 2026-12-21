@@ -1,0 +1,41 @@
+vulnerabilities:
+  # Pillow 13.0.0 and soupsieve 3+/4+ require Python 3.11+.
+  # Ground Insight currently runs on Python 3.10, so those fixed versions
+  # cannot be installed.
+  - id: CVE-2026-112390
+  - id: CVE-2026-112392
+  - id: CVE-2026-112393
+  - id: CVE-2026-112397
+  - id: CVE-2026-112398
+  - id: CVE-2026-112399
+  - id: CVE-2026-112400
+  - id: CVE-2026-112402
+  - id: CVE-2026-112403
+  - id: CVE-2026-112404
+  - id: CVE-2026-112405
+  - id: CVE-2026-112406
+  - id: CVE-2026-112892
+  - id: CVE-2026-112893
+  - id: CVE-2026-112894
+  - id: CVE-2026-112895
+  - id: CVE-2026-112896
+  - id: CVE-2026-112897
+  - id: CVE-2026-112900
+  - id: CVE-2026-112902
+  - id: CVE-2026-126190
+  - id: CVE-2026-126191
+  - id: CVE-2026-128067
+  - id: CVE-2026-96637
+  - id: CVE-2026-96639
+  - id: CVE-2026-96640
+  - id: CVE-2026-96642
+  - id: CVE-2026-96643
+  - id: CVE-2026-96644
+  - id: CVE-2026-96778
+  - id: GHSA-78g4-xqwv-q3g8
+  # Trivy reads pip/_vendor/bom.cdx.json and reports setuptools 70.3.0.
+  # pip vendors only pkg_resources; the image installs a patched setuptools.
+  - id: CVE-2025-47273
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: pip vendor SBOM false positive; installed setuptools is patched.

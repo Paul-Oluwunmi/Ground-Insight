@@ -169,7 +169,7 @@ Ground_Insight/
 
 ## Continuous integration
 
-Pushes and pull requests run `.github/workflows/ci.yml`. That workflow installs the package, runs the check scripts in `tests/`, checks for undefined names, runs a high-severity Bandit scan, audits dependencies, scans for secrets, builds the Docker image, and scans the image with Trivy.
+Pushes and pull requests run `.github/workflows/ci.yml`. That workflow installs the package, runs the check scripts in `tests/`, checks for undefined names, runs a high-severity Bandit scan, audits dependencies, scans for secrets, builds the Docker image, and scans the image with Trivy. The image build upgrades Debian packages and Python packaging tools first. `.trivyignore.yaml` lists Pillow and soupsieve findings whose fixed releases need Python 3.11+, which this Python 3.10 toolkit cannot install yet, plus the pip vendor SBOM false positive for setuptools.
 
 ## Data loading modes
 

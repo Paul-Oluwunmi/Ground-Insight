@@ -10,13 +10,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GROUND_INSIGHT_HOST=0.0.0.0
 
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/ground-insight
 
 COPY requirements.txt .
-RUN pip install --upgrade pip \
+RUN pip install --upgrade pip setuptools wheel \
     && pip install -r requirements.txt
 
 COPY Gwldd.ipynb .
