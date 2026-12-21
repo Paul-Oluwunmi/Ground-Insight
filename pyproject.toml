@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ground-insight"
+version = "0.1.0"
+description = "Groundwater level analysis, rainfall relationships, drought indices, forecasting, and interactive visualisation."
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{ name = "Paul Oluwunmi" }]
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8.0",
+    "bandit>=1.8.0",
+    "pip-audit>=2.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Paul-Oluwunmi/Ground-Insight"
+Repository = "https://github.com/Paul-Oluwunmi/Ground-Insight"
+Issues = "https://github.com/Paul-Oluwunmi/Ground-Insight/issues"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src", "src.*"]
+namespaces = true
+
+[tool.ruff]
+target-version = "py310"
+src = ["src", "tests", "containers"]
+
+[tool.ruff.lint]
+# Start with syntax and undefined-name checks. Broader style cleanup can follow later.
+select = ["E9", "F63", "F7", "F82"]

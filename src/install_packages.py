@@ -50,6 +50,7 @@ def install_requirements():
         "scikit-learn>=1.1.0",
         "statsmodels>=0.13.0",
         "pymannkendall>=1.4.0",
+        "tsfresh>=0.21.0",
         "spei>=0.8.0",
         "PyWavelets>=1.4.0",
         "pyextremes>=2.0.0",

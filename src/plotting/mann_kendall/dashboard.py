@@ -355,7 +355,6 @@ def run_mann_kendall_dashboard(
         
     except Exception as e:
         print(f"Error in run_mann_kendall_dashboard: {e}")
-        import traceback
         traceback.print_exc()
         return [], []
 

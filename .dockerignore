@@ -20,6 +20,8 @@ _fix_coauthor.*
 _rewrite_author.py
 docs
 tests
+.github
+pyproject.toml
 README.md
 DATA.md
 CITATION.cff

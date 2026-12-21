@@ -32,6 +32,18 @@ To install manually instead (optional):
 pip install -r requirements.txt
 ```
 
+A standard package install is also available from `pyproject.toml`:
+
+```bash
+pip install -e .
+```
+
+Development tools for linting and audits:
+
+```bash
+pip install -e ".[dev]"
+```
+
 Or from Python:
 
 ```python
@@ -150,8 +162,14 @@ Ground_Insight/
 ├── Containerfile                  # Podman image
 ├── containers/                    # Apptainer/Singularity definition and launcher
 ├── requirements.txt
+├── pyproject.toml                 # Package metadata and editable install
+├── .github/                       # CI workflow and Dependabot
 └── README.md
 ```
+
+## Continuous integration
+
+Pushes and pull requests run `.github/workflows/ci.yml`. That workflow installs the package, runs the check scripts in `tests/`, checks for undefined names, runs a high-severity Bandit scan, audits dependencies, scans for secrets, builds the Docker image, and scans the image with Trivy.
 
 ## Data loading modes
 

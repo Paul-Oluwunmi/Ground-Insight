@@ -328,67 +328,6 @@ def run_visualisation(data, well_columns, choice, mapping_dict=None):
             print("\n" + "=" * 80)
             print("BATCH MANN-KENDALL ANALYSIS COMPLETED")
             print("=" * 80)
-            
-            # Create Batch_Mann_Kendall package entry BEFORE importing modules
-            batch_mk_package = sys.modules.get('src.plotting.mann_kendall.Batch_Mann_Kendall')
-            if batch_mk_package is None:
-                class BatchMockPackage:
-                    __path__ = [os.path.join(mk_package_path, 'Batch_Mann_Kendall')]
-                    __name__ = 'src.plotting.mann_kendall.Batch_Mann_Kendall'
-                    __package__ = 'src.plotting.mann_kendall.Batch_Mann_Kendall'
-                batch_mk_package = BatchMockPackage()
-                sys.modules['src.plotting.mann_kendall.Batch_Mann_Kendall'] = batch_mk_package
-            
-            # Now import Batch_Mann_Kendall modules - their absolute imports should work
-            # and the relative imports in the modules they import should also work
-            try:
-                original_mk = importlib.import_module('src.plotting.mann_kendall.Batch_Mann_Kendall.original_mk')
-                seasonal_mk = importlib.import_module('src.plotting.mann_kendall.Batch_Mann_Kendall.seasonal_mk')
-                hydrological_year = importlib.import_module('src.plotting.mann_kendall.Batch_Mann_Kendall.hydrological_year')
-                yearly_stats = importlib.import_module('src.plotting.mann_kendall.Batch_Mann_Kendall.yearly_statistics')
-            except Exception as import_error:
-                print(f"Error importing Batch_Mann_Kendall modules: {import_error}")
-                import traceback
-                traceback.print_exc()
-                raise
-            
-            run_comprehensive_original_mk_batch_analysis_separate_files = original_mk.run_comprehensive_original_mk_batch_analysis_separate_files
-            run_comprehensive_seasonal_mk_batch_analysis_separate_files = seasonal_mk.run_comprehensive_seasonal_mk_batch_analysis_separate_files
-            run_hydrological_year_analysis_both_types = hydrological_year.run_hydrological_year_analysis_both_types
-            run_yearly_water_level_statistics = yearly_stats.run_yearly_water_level_statistics
-            
-            # Run all batch Mann-Kendall analyses
-            print("\n" + "="*80)
-            print("RUNNING COMPREHENSIVE BATCH MANN-KENDALL ANALYSIS")
-            print("="*80)
-            
-            # 1. Original MK Analysis
-            print("\n[1/4] Running Original Mann-Kendall Analysis...")
-            run_comprehensive_original_mk_batch_analysis_separate_files(
-                data, well_columns, mapping_dict=mapping_dict
-            )
-            
-            # 2. Seasonal MK Analysis
-            print("\n[2/4] Running Seasonal Mann-Kendall Analysis...")
-            run_comprehensive_seasonal_mk_batch_analysis_separate_files(
-                data, well_columns, mapping_dict=mapping_dict
-            )
-            
-            # 3. Hydrological Year Analysis
-            print("\n[3/4] Running Hydrological Year Analysis...")
-            run_hydrological_year_analysis_both_types(
-                data, well_columns, mapping_dict=mapping_dict
-            )
-            
-            # 4. Yearly Statistics
-            print("\n[4/4] Running Yearly Water Level Statistics...")
-            run_yearly_water_level_statistics(
-                data, well_columns, mapping_dict=mapping_dict
-            )
-            
-            print("\n" + "="*80)
-            print("BATCH MANN-KENDALL ANALYSIS COMPLETED")
-            print("="*80)
 
         elif choice == '13':
             print("\nLaunching Groundwater Clustering...")

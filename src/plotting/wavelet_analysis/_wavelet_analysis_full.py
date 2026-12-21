@@ -5661,7 +5661,7 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
                                              'rain' not in series1_selected.lower() and 
                                              'rain' not in series2_selected.lower() and 
                                              confounder_selected != 'mm_Rain' and 'rain' not in confounder_selected.lower() and
-                                             np.nanmax(PWC_display) < np.nanpercentile(PWC_display[PWC_display > 0.001], 90) * 2) 
+                                             np.nanmax(PWC) < np.nanpercentile(PWC[PWC > 0.001], 90) * 2) 
                                             else 'RdYlBu_r',  # Adaptive colormap for well-well analysis
                     zmin=0.001,  # Start slightly above 0 to prevent white space
                     zmax=1.0,    # Force colorscale to end at 1
@@ -6345,11 +6345,11 @@ def run_wavelet_analysis(data, well_columns, rainfall_col=None, pumping_col=None
             if arrow_interpretation_mode:
                 interpretation_mode = arrow_interpretation_mode
             else:
-                if 'mm_Rain' in [series1_val, series2_val] or 'rain' in str(series1_val).lower() or 'rain' in str(series2_val).lower():
+                if 'mm_Rain' in [coh_series1, coh_series2] or 'rain' in str(coh_series1).lower() or 'rain' in str(coh_series2).lower():
                     interpretation_mode = 'recharge_discharge'
-                elif 'tide' in str(series1_val).lower() or 'tide' in str(series2_val).lower():
+                elif 'tide' in str(coh_series1).lower() or 'tide' in str(coh_series2).lower():
                     interpretation_mode = 'tidal_response'
-                elif 'pump' in str(series1_val).lower() or 'pump' in str(series2_val).lower():
+                elif 'pump' in str(coh_series1).lower() or 'pump' in str(coh_series2).lower():
                     interpretation_mode = 'pumping_impact'
                 else:
                     interpretation_mode = 'hydraulic_connectivity'
