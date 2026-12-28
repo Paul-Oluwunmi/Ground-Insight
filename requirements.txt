@@ -42,7 +42,7 @@ emcee>=3.1.0
 corner>=2.3.0
 
 # Excel/File Processing
-openpyxl>=3.0.0
+openpyxl>=3.1.5
 
 # Jupyter/IPython
 ipython>=8.0.0
