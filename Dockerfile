@@ -1,7 +1,7 @@
 # Ground Insight OCI image for Docker and Podman. Containerfile is the same definition.
 # Kubernetes can orchestrate this same image later.
 
-FROM python:3.10-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
