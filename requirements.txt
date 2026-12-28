@@ -38,7 +38,7 @@ PyWavelets>=1.4.0
 
 # Extreme Value Analysis
 pyextremes>=2.0.0
-emcee>=3.1.0
+emcee>=3.1.6
 corner>=2.3.0
 
 # Excel/File Processing
